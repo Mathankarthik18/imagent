@@ -18,7 +18,7 @@ import re
 import uuid
 from typing import Any
 
-from .db import DB, SPANS, get_client, query
+from .db import DB, SPANS, get_client, query, TEXT_SCAN
 
 FEEDBACK = f"{DB}.feedback"
 
@@ -257,11 +257,14 @@ async def tools(project: str, days: int = 30) -> list[dict[str, Any]]:
     """The app's tools with how often each ran and paused for approval — to pick guarded tools from."""
     rows = await query(f"""
         SELECT name, count() AS calls,
-               countIf(attributes['imagent.interrupt'] != '') AS paused
+               countIf(has(attributes.keys, 'imagent.interrupt')) AS paused
         FROM {SPANS}
         WHERE project = {{p:String}} AND origin = '' AND kind = 'tool'
           AND start_time >= now() - INTERVAL {{d:UInt32}} DAY
-        GROUP BY name ORDER BY calls DESC LIMIT 300""", {"p": project, "d": days})
+        GROUP BY name ORDER BY calls DESC LIMIT 300""", {"p": project, "d": days}, settings=TEXT_SCAN)
+    # attributes.keys reads only the map's key names, not its (large) values — the whole map made
+    # this 30-day list run out of memory on a busy project. The SDK sets imagent.interrupt only on a
+    # step that paused (integrations/langchain.py), so having the key is the same as pausing.
     for r in rows:
         r["sends"] = sends_by_name(r["name"])  # auto-detected as sending a message to a person
     return rows

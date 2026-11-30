@@ -627,6 +627,7 @@ function EngineSettingsBlock({ project: p, judgeOn, onSaved, go }: {
               </div>
               <div className="max-h-64 overflow-y-auto">
                 {tools.isPending ? <div className="px-3 py-2 text-[12.5px] text-ink-3">Loading tools…</div>
+                  : tools.isError ? <div className="px-3 py-2 text-[12.5px] text-critical">{(tools.error as Error).message}</div>
                   : shownTools.length === 0 ? <div className="px-3 py-2 text-[12.5px] text-ink-3">{onlyPicked ? "None selected yet." : "No tools seen in the last 30 days."}</div>
                   : shownTools.map((t) => (
                     <label key={t.name} className="flex cursor-pointer items-center gap-2.5 border-b border-line/50 px-3 py-1.5 text-[12.5px] last:border-b-0 hover:bg-hover">
@@ -642,7 +643,7 @@ function EngineSettingsBlock({ project: p, judgeOn, onSaved, go }: {
         )}
 
         {e.categories.includes("leaked_narration") && (
-          <SendTools tools={tools.data ?? []} loading={tools.isPending} e={e} set={set} />
+          <SendTools tools={tools.data ?? []} loading={tools.isPending} error={tools.isError ? (tools.error as Error).message : ""} e={e} set={set} />
         )}
 
         {e.categories.includes("context_explosion") && (
@@ -768,8 +769,8 @@ function LearnedPreferences({ project: p, onSaved }: { project: Project; onSaved
 
 
 /** Which tools send a message to a person — their text is checked for leaked working notes. */
-function SendTools({ tools, loading, e, set }: {
-  tools: { name: string; calls: number; sends: boolean }[]; loading: boolean; e: EngineSettings; set: (p: Partial<EngineSettings>) => void;
+function SendTools({ tools, loading, error, e, set }: {
+  tools: { name: string; calls: number; sends: boolean }[]; loading: boolean; error: string; e: EngineSettings; set: (p: Partial<EngineSettings>) => void;
 }) {
   const [filter, setFilter] = useState("");
   const [all, setAll] = useState(false);
@@ -799,6 +800,7 @@ function SendTools({ tools, loading, e, set }: {
         </div>
         <div className="max-h-64 overflow-y-auto">
           {loading ? <div className="px-3 py-2 text-[12.5px] text-ink-3">Loading tools…</div>
+            : error ? <div className="px-3 py-2 text-[12.5px] text-critical">{error}</div>
             : shown.length === 0 ? <div className="px-3 py-2 text-[12.5px] text-ink-3">No sending tools found — tick “Show all tools” to pick one.</div>
             : shown.map((t) => (
               <label key={t.name} className="flex cursor-pointer items-center gap-2.5 border-b border-line/50 px-3 py-1.5 text-[12.5px] last:border-b-0 hover:bg-hover">

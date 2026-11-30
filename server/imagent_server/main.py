@@ -744,7 +744,11 @@ async def api_engine_categories() -> dict:
 @app.get("/api/projects/{project_id}/tools", dependencies=read)
 async def api_project_tools(project_id: str) -> list[dict]:
     """The app's tools (last 30 days) and how often each paused for approval."""
-    return await engine.tools(project_id)
+    try:
+        return await engine.tools(project_id)
+    except Exception as exc:  # noqa: BLE001 — say why the list is empty instead of showing none
+        logger.warning("tools list %s failed: %s", project_id, exc)
+        raise HTTPException(status_code=503, detail=f"Couldn't load the app's tools — {diagnose.scan_error(exc)}") from exc
 
 
 class FeedbackIn(BaseModel):
