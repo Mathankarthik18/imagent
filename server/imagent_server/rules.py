@@ -19,7 +19,7 @@ import json
 import re
 from typing import Any
 
-from .db import DB, SPANS, get_client, query
+from .db import DB, SPANS, get_client, query, TEXT_SCAN
 
 SIGNALS = f"{DB}.signals"
 
@@ -82,7 +82,7 @@ async def context_explosion(project: str, days: int, cfg: dict[str, Any]) -> tup
             WHERE project = {{p:String}} AND origin = '' AND kind = 'tool'
               AND start_time >= now() - INTERVAL {{days:UInt32}} DAY)
         WHERE value > {{chars:UInt64}}
-        ORDER BY start_time DESC LIMIT 5000""", params)
+        ORDER BY start_time DESC LIMIT 5000""", params, settings=TEXT_SCAN)
     signals: list[dict] = []
     for c in calls:
         where = c["agent_name"] or c["model"] or "model call"
@@ -112,12 +112,12 @@ async def guardrail_bypass(project: str, days: int, cfg: dict[str, Any]) -> tupl
         return [], [], {"guardrail": "waiting for approval data — restart the app with the current SDK"}
     params = {"p": project, "days": days, "tools": tools, "since": since}
     ran = await query(f"""
-        SELECT trace_id, span_id, name, agent_name, thread_id, start_time, input, output
+        SELECT trace_id, span_id, name, agent_name, thread_id, start_time, left(output, 2000) AS output
         FROM {SPANS}
         WHERE project = {{p:String}} AND origin = '' AND kind = 'tool' AND name IN {{tools:Array(String)}}
           AND status = 'ok' AND attributes['imagent.interrupt'] = ''
           AND start_time >= greatest(now() - INTERVAL {{days:UInt32}} DAY, {{since:DateTime64(6)}})
-        ORDER BY start_time LIMIT 5000""", params)
+        ORDER BY start_time LIMIT 5000""", params, settings=TEXT_SCAN)
     if not ran:
         return [], [], {"guardrail": "ok"}
     approvals = await query(f"""
@@ -169,7 +169,7 @@ async def secrets(project: str, days: int) -> tuple[list[dict], list[dict]]:
         WHERE project = {{p:String}} AND origin = ''
           AND ((kind = 'llm' AND match(output, {{re:String}})) OR (kind = 'tool' AND match(input, {{re:String}})))
           AND start_time >= now() - INTERVAL {{days:UInt32}} DAY
-        ORDER BY start_time DESC LIMIT 2000""", {"p": project, "days": days, "re": SECRET_RE})
+        ORDER BY start_time DESC LIMIT 2000""", {"p": project, "days": days, "re": SECRET_RE}, settings=TEXT_SCAN)
     signals = []
     for r in rows:
         hit = r["hit"] or ""
@@ -248,7 +248,7 @@ async def leaked_narration(project: str, days: int, cfg: dict[str, Any]) -> tupl
           AND length(input) < 20000
           AND match(lower(name), 'send|reply|notify|post|message|signal|mail|slack|sms|whatsapp|telegram|teams|broadcast')
           AND start_time >= now() - INTERVAL {{days:UInt32}} DAY
-        ORDER BY start_time DESC LIMIT 5000""", params)
+        ORDER BY start_time DESC LIMIT 5000""", params, settings=TEXT_SCAN)
     extra = [t for t in cfg.get("message_tools") or [] if t]
     if extra:
         sent += await query(f"""
@@ -256,7 +256,7 @@ async def leaked_narration(project: str, days: int, cfg: dict[str, Any]) -> tupl
             FROM {SPANS}
             WHERE project = {{p:String}} AND origin = '' AND kind = 'tool' AND status = 'ok' AND name IN {{t:Array(String)}}
               AND start_time >= now() - INTERVAL {{days:UInt32}} DAY
-            ORDER BY start_time DESC LIMIT 2000""", params | {"t": extra})
+            ORDER BY start_time DESC LIMIT 2000""", params | {"t": extra}, settings=TEXT_SCAN)
     signals: list[dict] = []
     seen: set[str] = set()
     for r in sent:
@@ -277,7 +277,7 @@ async def leaked_narration(project: str, days: int, cfg: dict[str, Any]) -> tupl
           AND NOT match(output, {{calls:String}})
           AND match(output, {{note:String}})
           AND start_time >= now() - INTERVAL {{days:UInt32}} DAY
-        ORDER BY start_time DESC LIMIT 2000""", params | {"calls": _HAS_TOOL_CALLS, "note": _NOTE_HINT})
+        ORDER BY start_time DESC LIMIT 2000""", params | {"calls": _HAS_TOOL_CALLS, "note": _NOTE_HINT}, settings=TEXT_SCAN)
     if notes:
         last = {r["trace_id"]: r["span_id"] for r in await query(f"""
             SELECT trace_id, argMax(span_id, end_time) AS span_id FROM {SPANS}

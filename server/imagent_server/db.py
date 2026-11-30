@@ -190,11 +190,35 @@ async def insert_spans(rows: list[list]) -> None:
 # expressions and WHERE clauses keep referring to the underlying columns.
 _QUERY_SETTINGS = {"prefer_column_name_to_alias": 1}
 
+# Queries that read step text (input/output) across a time window. One thread and small blocks keep
+# the memory they hold small, so a big week makes them slower, not fail with MEMORY_LIMIT_EXCEEDED.
+TEXT_SCAN = {"max_threads": 1, "max_block_size": 1024, "preferred_block_size_bytes": 1_000_000}
+
 
 async def insert_running(rows: list[list]) -> None:
     if rows:
         client = await get_client()
         await client.insert(RUNNING, rows, column_names=RUNNING_COLUMNS)
+
+
+async def background_jobs() -> str:
+    """A ClickHouse background change (mutation) on imagent's tables that hasn't finished — a big one,
+    or one that keeps failing and retrying, holds memory and can starve every other query."""
+    try:
+        rows = await query("SELECT table, command, parts_to_do, latest_fail_reason FROM system.mutations "
+                           "WHERE database = {d:String} AND NOT is_done ORDER BY create_time LIMIT 5", {"d": DB})
+    except Exception:  # noqa: BLE001 — a health hint, never a reason to fail the page
+        return ""
+    if not rows:
+        return ""
+    r = next((r for r in rows if r["latest_fail_reason"]), rows[0])
+    what = " ".join(r["command"].split())[:90]
+    if r["latest_fail_reason"]:
+        reason = next((l for l in r["latest_fail_reason"].splitlines() if l.strip()), "")[:200]
+        return (f"A database background job keeps failing and retrying ({r['table']}: {what}; {r['parts_to_do']} parts left): "
+                f"{reason}. It holds memory and can make scans run out of memory.")
+    return (f"A database background job is still running ({r['table']}: {what}; {r['parts_to_do']} parts left). "
+            "Scans may be slow or run out of memory until it finishes.")
 
 
 async def query(sql: str, params: dict | None = None, settings: dict | None = None) -> list[dict]:

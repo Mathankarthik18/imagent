@@ -784,7 +784,8 @@ async def api_engine_status(project: str) -> dict:
     return {"screening": screener.status(project), "screened_7d": rows[0]["screened"] if rows else 0,
             "to_investigate": waiting[0]["n"] if waiting else 0,
             "flagged_7d": rows[0]["flagged"] if rows else 0, "month_spend": round(await screener.month_spend(project), 4),
-            "monthly_cap": es["monthly_cap_usd"], "enabled": es["enabled"]}
+            "monthly_cap": es["monthly_cap_usd"], "enabled": es["enabled"],
+            "last_screen": screener.last(project), "db_warning": await db.background_jobs()}
 
 
 @app.get("/api/traces/{trace_id}/signals", dependencies=read)

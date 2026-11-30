@@ -35,7 +35,7 @@ def test_rule_flags_the_sent_notes_as_high(monkeypatch):
             {"trace_id": "t2", "span_id": "s2", "name": "send_signal_message_tool", "agent_name": "bosun", "thread_id": "th",
              "start_time": T0, "input": json.dumps({"recipient": "JB", "message": "Fleet report: all 12 vessels on schedule."})}]
 
-    async def q(sql, params=None):
+    async def q(sql, params=None, settings=None):
         return sent if "kind = 'tool'" in sql else []
 
     monkeypatch.setattr(rules, "query", q)
@@ -59,7 +59,7 @@ def test_agent_view_marks_the_run_in_its_conversation(monkeypatch):
     async def get_trace(t):
         return spans
 
-    async def q(sql, params=None):
+    async def q(sql, params=None, settings=None):
         if "is_root = 1" in sql:
             return [{"trace_id": t, "start_time": T0, "duration_ms": 1, "status": "ok",
                      "input_head": '{"messages": [{"role": "user", "content": "run ' + t + '"}]}', "output_head": ""} for t in ("t1", "t2", "t3")]

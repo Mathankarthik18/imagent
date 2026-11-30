@@ -29,7 +29,8 @@ export function Issues() {
   });
   const engine = useQuery({
     queryKey: ["engine-status", project],
-    queryFn: () => api<{ screening: boolean; to_investigate: number; screened_7d: number; flagged_7d: number; month_spend: number; monthly_cap: number; enabled: boolean }>("/api/engine/status", { project }),
+    queryFn: () => api<{ screening: boolean; to_investigate: number; screened_7d: number; flagged_7d: number; month_spend: number; monthly_cap: number; enabled: boolean;
+      last_screen: { screened?: number; flagged?: number; failed?: number; error?: string; note?: string; at: string } | null; db_warning: string }>("/api/engine/status", { project }),
     refetchInterval: (q) => (q.state.data?.screening ? 4000 : 60000),
   });
   const wasScreening = useRef(false);
@@ -69,6 +70,18 @@ export function Issues() {
             ${engine.data.month_spend.toFixed(2)} of ${engine.data.monthly_cap.toFixed(0)} this month
           </span>
           {scan.data && <span>Last scan: {scan.data.issues} issue{scan.data.issues === 1 ? "" : "s"}, {scan.data.new} new</span>}
+        </div>
+      )}
+      {engine.data?.enabled && !engine.data.screening && (engine.data.last_screen?.error || engine.data.last_screen?.note) && (
+        <div className={`mb-3 rounded-lg border px-4 py-2.5 text-[12.5px] ${engine.data.last_screen.error ? "border-critical/40 bg-critical/5 text-ink" : "border-line text-ink-2"}`}>
+          <span className="font-medium">{engine.data.last_screen.error ? "The last screening didn't finish: " : "Last screening: "}</span>
+          {engine.data.last_screen.error || engine.data.last_screen.note}
+          <span className="text-ink-3"> · <Time value={engine.data.last_screen.at} /></span>
+        </div>
+      )}
+      {engine.data?.db_warning && (
+        <div className="mb-3 rounded-lg border border-accent/40 bg-accent/5 px-4 py-2.5 text-[12.5px] text-ink">
+          <span className="font-medium">Database busy: </span>{engine.data.db_warning}
         </div>
       )}
       {scan.isError && <div className="mb-3"><ErrorBox error={scan.error} /></div>}

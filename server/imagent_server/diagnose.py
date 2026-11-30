@@ -306,8 +306,10 @@ def scan_error(exc: BaseException) -> str:
     """A scan step's failure in one line (ClickHouse errors are pages long)."""
     msg = str(exc)
     if "MEMORY_LIMIT_EXCEEDED" in msg or "Code: 241" in msg:
-        return ("ClickHouse ran out of memory reading the last days of runs — give ClickHouse more memory "
-                "(Colima) or scan fewer days")
+        if "(total)" in msg:
+            return ("ClickHouse as a whole is out of memory — something else is holding it (a background job, "
+                    "merges, other queries); see the database note above, or give ClickHouse more memory (Colima)")
+        return "this query needed more memory than ClickHouse allows one query — give ClickHouse more memory (Colima)"
     if "TIMEOUT_EXCEEDED" in msg or "Code: 159" in msg or isinstance(exc, (TimeoutError, asyncio.TimeoutError)):
         return "the query timed out"
     first = next((l.strip() for l in msg.splitlines() if l.strip()), type(exc).__name__)

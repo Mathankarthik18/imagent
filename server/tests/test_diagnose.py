@@ -270,5 +270,32 @@ def test_scan_survives_a_failing_step_and_closes_nothing(monkeypatch):
     monkeypatch.setattr(d, "_issues", existing)
     monkeypatch.setattr(d, "_write_issues", write)
     res = asyncio.run(d.scan("p", auto_diagnose=0))
-    assert res["errors"] and "ran out of memory" in res["errors"][0]
+    assert res["errors"] and "memory" in res["errors"][0]
     assert written == []  # the old issue isn't closed as stale on a failed look
+
+
+def test_scan_error_tells_total_from_one_query():
+    total = RuntimeError("Code: 241. DB::Exception: Memory limit (total) exceeded: would use 3.4 GiB. (MEMORY_LIMIT_EXCEEDED)")
+    one = RuntimeError("Code: 241. DB::Exception: Memory limit (for query) exceeded. (MEMORY_LIMIT_EXCEEDED)")
+    assert "as a whole" in d.scan_error(total) and "something else" in d.scan_error(total)
+    assert "one query" in d.scan_error(one)
+
+
+def test_background_jobs_warns_about_a_failing_mutation(monkeypatch):
+    import asyncio
+
+    from imagent_server import db
+
+    async def q(sql, params=None, settings=None):
+        return [{"table": "spans", "command": "MATERIALIZE COLUMN search_text", "parts_to_do": 37,
+                 "latest_fail_reason": "Code: 241. Memory limit (total) exceeded\nstack"}]
+
+    monkeypatch.setattr(db, "query", q)
+    msg = asyncio.run(db.background_jobs())
+    assert "keeps failing" in msg and "search_text" in msg and "37 parts" in msg and "stack" not in msg
+
+    async def none(sql, params=None, settings=None):
+        return []
+
+    monkeypatch.setattr(db, "query", none)
+    assert asyncio.run(db.background_jobs()) == ""

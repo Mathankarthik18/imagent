@@ -68,3 +68,77 @@ def test_hints_for_silent_errors_and_personal_data():
     assert "⚠ looks like an error/empty result" in text
     msgs = s._prompt([("r1", text)], ["missing_capability"], "", "", "", ["send_email", "list_fleet_tool"])
     assert "The tools this agent has: send_email, list_fleet_tool" in msgs[0]["content"]
+
+
+def _engine_setup(monkeypatch, screener, *, candidates, call):
+    from imagent_server import judge, learning
+
+    async def spend(p):
+        return 0.0
+
+    async def none(*a, **k):
+        return None
+
+    async def nothing(*a, **k):
+        return []
+
+    async def steps(ids):
+        return {}
+
+    async def side(ids):
+        return {}, {}
+
+    async def prompts(project, agents):
+        return {}
+
+    monkeypatch.setattr(screener, "month_spend", spend)
+    monkeypatch.setattr(screener, "candidates", candidates)
+    monkeypatch.setattr(screener, "query", nothing)
+    monkeypatch.setattr(screener, "_steps", steps)
+    monkeypatch.setattr(screener, "_side", side)
+    monkeypatch.setattr(screener, "_system_prompts", prompts)
+    monkeypatch.setattr(screener, "_mark", none)
+    monkeypatch.setattr(screener, "_usage", none)
+    monkeypatch.setattr(screener.rules, "save_signals", none)
+    monkeypatch.setattr(judge, "config_for", lambda p: {"key": "k", "model": "m", "base_url": "u"})
+    monkeypatch.setattr(judge, "_call", call)
+    monkeypatch.setattr(learning, "preferences", lambda p: {})
+    monkeypatch.setattr(learning, "text", lambda p: "")
+
+
+ES = {"categories": ["hallucination"], "screener_model": "", "monthly_cap_usd": 20, "level": "reduced"}
+RUN = {"trace_id": "t" * 32, "name": "agent", "agent": "agent", "start_time": None, "status": "ok",
+       "input_head": "hi", "resume": "", "thread_id": "", "disliked": 0, "ruled": 0}
+
+
+def test_screen_falls_back_to_one_day_when_clickhouse_is_out_of_memory(monkeypatch):
+    import asyncio
+
+    from imagent_server import screener
+    asked = []
+
+    async def candidates(project, days, limit):
+        asked.append(days)
+        if days > 1:
+            raise RuntimeError("Code: 241. DB::Exception: Memory limit (for query) exceeded. (MEMORY_LIMIT_EXCEEDED)")
+        return [dict(RUN)]
+
+    _engine_setup(monkeypatch, screener, candidates=candidates, call=lambda *a, **k: ('{"flags": []}', 0.001))
+    res = asyncio.run(screener.screen("p", {"id": "p"}, ES, 7))
+    assert asked == [7, 1] and res["screened"] == 1 and "last day only" in res["note"]
+
+
+def test_screen_reports_failing_model_calls_instead_of_reading_nothing_silently(monkeypatch):
+    import asyncio
+
+    from imagent_server import screener
+
+    async def candidates(project, days, limit):
+        return [dict(RUN)]
+
+    def call(*a, **k):
+        raise RuntimeError("HTTP 402: insufficient credits")
+
+    _engine_setup(monkeypatch, screener, candidates=candidates, call=call)
+    res = asyncio.run(screener.screen("p", {"id": "p"}, ES, 7))
+    assert res["screened"] == 0 and res["failed"] == 1 and "insufficient credits" in res["error"]

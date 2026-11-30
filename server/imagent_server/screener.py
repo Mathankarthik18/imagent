@@ -25,7 +25,7 @@ import re
 from typing import Any
 
 from . import judge, rules
-from .db import DB, SPANS, get_client, query
+from .db import DB, SPANS, TEXT_SCAN, get_client, query
 from .engine import CATEGORIES, FEEDBACK, LEVELS, is_message_tool, model_categories
 
 logger = logging.getLogger(__name__)
@@ -221,7 +221,7 @@ async def candidates(project: str, days: int, limit: int) -> list[dict[str, Any]
           AND r.start_time >= now() - INTERVAL {{days:UInt32}} DAY
           AND r.trace_id NOT IN (SELECT trace_id FROM {SCREENED} WHERE project = {{p:String}})
         ORDER BY disliked DESC, ruled DESC, (r.status = 'error') DESC, r.start_time DESC
-        LIMIT {{n:UInt32}}""", {"p": project, "days": days, "n": limit})
+        LIMIT {{n:UInt32}}""", {"p": project, "days": days, "n": limit}, settings=TEXT_SCAN)
 
 
 async def _steps(trace_ids: list[str]) -> dict[str, list[dict[str, Any]]]:
@@ -233,7 +233,7 @@ async def _steps(trace_ids: list[str]) -> dict[str, list[dict[str, Any]]]:
         FROM {SPANS}
         WHERE trace_id IN {{ids:Array(String)}} AND kind IN ('tool', 'llm') AND is_root = 0
         ORDER BY trace_id, start_time
-        LIMIT 1 BY trace_id, span_id""", {"ids": trace_ids})
+        LIMIT 1 BY trace_id, span_id""", {"ids": trace_ids}, settings=TEXT_SCAN)
     out: dict[str, list[dict[str, Any]]] = {}
     for r in rows:
         out.setdefault(r["trace_id"], []).append(r)
@@ -361,9 +361,17 @@ async def screen(project: str, proj: dict[str, Any], es: dict[str, Any], days: i
     spent = await month_spend(project)
     if spent >= es["monthly_cap_usd"]:
         return {"screened": 0, "note": f"monthly cap reached (${spent:.2f} of ${es['monthly_cap_usd']:.2f})"}
-    runs = await candidates(project, days, LEVELS[es["level"]])
+    note = ""
+    try:
+        runs = await candidates(project, days, LEVELS[es["level"]])
+    except Exception as exc:  # noqa: BLE001 — out of memory on a big week: read the last day instead
+        if days <= 1 or not _out_of_memory(exc):
+            raise
+        logger.warning("screener %s: candidates over %d days failed (%s); reading the last day", project, days, exc)
+        runs = await candidates(project, 1, LEVELS[es["level"]])
+        note = "read the last day only — ClickHouse ran out of memory reading the whole week"
     if not runs:
-        return {"screened": 0, "flagged": 0, "cost": 0.0}
+        return {"screened": 0, "flagged": 0, "cost": 0.0, **({"note": note} if note else {})}
     paused = {r["thread_id"] for r in await query(f"""
         SELECT DISTINCT thread_id FROM {SPANS} WHERE project = {{p:String}} AND thread_id != ''
           AND attributes['imagent.interrupt'] != '' AND start_time >= now() - INTERVAL {{d:UInt32}} DAY""",
@@ -377,8 +385,9 @@ async def screen(project: str, proj: dict[str, Any], es: dict[str, Any], days: i
     overview = proj.get("overview") or ""
     from . import learning
     prefs = learning.text(learning.preferences(proj))
-    screened = flagged = 0
+    screened = flagged = failed = 0
     cost = 0.0
+    error = ""
     for agent, group in by_agent.items():
         sys_prompt, tools = prompts.get(agent, ("", []))
         for i in range(0, len(group), BATCH):
@@ -400,6 +409,8 @@ async def screen(project: str, proj: dict[str, Any], es: dict[str, Any], days: i
                                                    max_tokens=4000, timeout=180, title="imagent screener")
             except Exception as exc:  # noqa: BLE001 — try the next batch; these stay unscreened
                 logger.warning("screener batch failed for %s: %s", project, exc)
+                failed += len(chunk)
+                error = error or _one_line(exc)
                 continue
             cost += c
             flags = parse_flags(reply, set(short), cats)
@@ -418,7 +429,35 @@ async def screen(project: str, proj: dict[str, Any], es: dict[str, Any], days: i
             await _usage(project, "screen", cfg["model"], len(chunk), c)
             screened += len(chunk)
             flagged += len({f["run"] for f in flags})
-    return {"screened": screened, "flagged": flagged, "cost": round(cost, 4)}
+    out: dict[str, Any] = {"screened": screened, "flagged": flagged, "cost": round(cost, 4)}
+    if failed:
+        out |= {"failed": failed, "error": f"the screening model failed on {failed} run{'s' if failed != 1 else ''}: {error}"}
+    if note:
+        out["note"] = note
+    return out
+
+
+def _out_of_memory(exc: BaseException) -> bool:
+    msg = str(exc)
+    return "MEMORY_LIMIT_EXCEEDED" in msg or "Code: 241" in msg
+
+
+def _one_line(exc: BaseException) -> str:
+    from .diagnose import scan_error
+    return scan_error(exc)
+
+
+_last: dict[str, dict[str, Any]] = {}
+
+
+def _now_iso() -> str:
+    import datetime as dt
+    return dt.datetime.now(dt.timezone.utc).isoformat()
+
+
+def last(project: str) -> dict[str, Any] | None:
+    """How the last screening of this project went (since the server started): counts, or why it read nothing."""
+    return _last.get(project)
 
 
 def start(project: str, proj: dict[str, Any], es: dict[str, Any], days: int) -> bool:
@@ -428,9 +467,11 @@ def start(project: str, proj: dict[str, Any], es: dict[str, Any], days: int) -> 
     _running.add(project)
 
     async def run() -> None:
+        res: dict[str, Any] = {}
         try:
             res = await screen(project, proj, es, days)
             logger.info("screener %s: %s", project, res)
+            _last[project] = res | {"at": _now_iso()}
             from . import diagnose, investigator
             inv = await investigator.investigate(project, proj, es)  # confirm and file what was flagged
             logger.info("investigator %s: %s", project, inv)
@@ -443,6 +484,8 @@ def start(project: str, proj: dict[str, Any], es: dict[str, Any], days: int) -> 
                 await diagnose.scan(project, days=days, screen=False)
         except Exception as exc:  # noqa: BLE001
             logger.warning("screener %s failed: %s", project, exc)
+            # the screening itself, or the investigation after it: keep what was read, say what broke
+            _last[project] = res | {"error": ("investigating: " if res else "") + _one_line(exc), "at": _now_iso()}
         finally:
             _running.discard(project)
 
