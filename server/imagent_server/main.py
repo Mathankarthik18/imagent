@@ -40,6 +40,7 @@ async def lifespan(app: FastAPI):
     tasks.append(asyncio.create_task(judge.worker()))  # judges projects that have a key (theirs or the server's)
     tasks.append(asyncio.create_task(diagnose.worker()))  # groups failures into issues every few hours
     tasks.append(asyncio.create_task(checks.verify_worker()))  # grades fix verifications when their replays finish
+    tasks.append(asyncio.create_task(github.keep_fresh_forever()))  # renews GitHub App tokens before they expire
     yield
     for t in tasks:
         t.cancel()

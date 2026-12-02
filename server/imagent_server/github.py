@@ -121,7 +121,7 @@ def check(cfg: dict[str, str]) -> dict[str, Any]:
 # ── Connect GitHub (device flow) ────────────────────────────────────────────
 
 def app_status() -> dict[str, Any]:
-    return {"enabled": bool(CLIENT_ID), "app_slug": APP_SLUG,
+    return {"enabled": bool(CLIENT_ID), "app_slug": APP_SLUG, "auto_refresh": bool(CLIENT_ID and CLIENT_SECRET),
             "install_url": f"https://github.com/apps/{APP_SLUG}/installations/new" if APP_SLUG else ""}
 
 
@@ -159,9 +159,10 @@ def device_poll(device_code: str) -> dict[str, Any]:
             "interval": d.get("interval")}
 
 
-def needs_refresh(project: dict[str, Any]) -> bool:
+def needs_refresh(project: dict[str, Any], within: dt.timedelta = dt.timedelta(0)) -> bool:
     exp = project.get("github_expires") or ""
-    return bool(exp and project.get("github_refresh") and dt.datetime.fromisoformat(exp) <= dt.datetime.now(dt.timezone.utc))
+    return bool(exp and project.get("github_refresh")
+                and dt.datetime.fromisoformat(exp) <= dt.datetime.now(dt.timezone.utc) + within)
 
 
 def refresh(refresh_token: str) -> dict[str, str]:
@@ -237,17 +238,62 @@ def _all_paths(cfg: dict[str, str]) -> list[str]:
     return [t["path"] for t in data.get("tree", []) if t.get("type") == "blob"]
 
 
-async def config_for_project(project: dict[str, Any] | None) -> dict[str, str] | None:
-    """The project's repo settings, refreshing a connected account's expired token first."""
+_refresh_locks: dict[str, Any] = {}
+
+
+async def _renew(project_id: str, within: dt.timedelta = dt.timedelta(0)) -> dict[str, Any] | None:
+    """Renew a project's token if it's (about to be) expired. One at a time per project: GitHub
+    refresh tokens are single-use, so two renewals racing would spend the same one and the
+    loser would break the connection."""
     import asyncio
 
     from . import projects
+    lock = _refresh_locks.setdefault(project_id, asyncio.Lock())
+    async with lock:
+        project = await projects.get(project_id)  # re-read: another caller may just have renewed it
+        if project and needs_refresh(project, within):
+            f = await asyncio.to_thread(refresh, project["github_refresh"])
+            await projects.set_github_auth(project_id, token=f["token"], refresh=f["refresh"], expires=f["expires"])
+            project = await projects.get(project_id)
+        return project
+
+
+async def config_for_project(project: dict[str, Any] | None) -> dict[str, str] | None:
+    """The project's repo settings, refreshing a connected account's expired token first."""
     if project and needs_refresh(project):
-        f = await asyncio.to_thread(refresh, project["github_refresh"])
-        await projects.set_github_auth(project["id"], token=f["token"], refresh=f["refresh"], expires=f["expires"])
-        project = await projects.get(project["id"])
+        project = await _renew(project["id"])
     return config_for(project)
 
+
+async def keep_fresh_forever() -> None:
+    """Renew connected accounts' tokens before they run out (GitHub App tokens last 8 hours;
+    each renewal also gives a new refresh token, so a connection never lapses while the server
+    runs). Needs IMAGENT_GITHUB_CLIENT_SECRET; without it this does nothing."""
+    import asyncio
+    import logging
+
+    from . import projects
+    log = logging.getLogger(__name__)
+    if not (CLIENT_ID and CLIENT_SECRET):
+        return
+    await asyncio.sleep(30)
+    while True:
+        try:
+            from .db import query
+            for row in await query(f"SELECT id FROM {projects.PROJECTS} FINAL WHERE archived = 0 AND github_refresh != ''"):
+                pid = row["id"]
+                full = await projects.get(pid)
+                if full and needs_refresh(full, dt.timedelta(minutes=45)):
+                    try:
+                        await _renew(pid, dt.timedelta(minutes=45))
+                        log.info("github: renewed the token for %s", pid)
+                    except Exception as exc:  # noqa: BLE001 — one project must not stop the rest
+                        log.warning("github: couldn't renew the token for %s: %s", pid, exc)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            log.warning("github: token renewal pass failed: %s", exc)
+        await asyncio.sleep(20 * 60)
 
 # ── Fix branches (write) ────────────────────────────────────────────────────
 

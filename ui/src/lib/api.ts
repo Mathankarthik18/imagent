@@ -456,7 +456,7 @@ export interface Project {
   id: string; name: string; description: string; key_hint: string; archived: boolean; created_at: string; updated_at: string;
   rubric?: string;
   judge_model?: string; judge_base_url?: string; judge_key_hint?: string;
-  github_repo?: string; github_branch?: string; github_path?: string; github_token_hint?: string; github_login?: string;
+  github_repo?: string; github_branch?: string; github_path?: string; github_token_hint?: string; github_login?: string; github_expires?: string; github_renewable?: boolean;
   engine?: EngineSettings; overview?: string; preferences?: Preferences;
   runs_24h?: number; cost_24h?: number; errors_24h?: number; runs_total?: number; last_trace?: string | null; services?: string[];
 }

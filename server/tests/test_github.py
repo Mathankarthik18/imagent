@@ -28,3 +28,51 @@ def test_suggest_folder_votes_for_the_project_root(monkeypatch):
     monkeypatch.setattr(g, "search", lambda cfg, name, limit=8: hits.get(name, []))
     r = g.suggest_folder({"repo": "o/r", "token": "t", "branch": "main", "path": ""}, ["update_cp_mistake_tool", "bosun_orchestrator"])
     assert r["path"] == "bosun"
+
+
+def test_concurrent_renewals_spend_the_refresh_token_once(monkeypatch):
+    """GitHub refresh tokens are single-use: two callers racing must not both refresh."""
+    import asyncio
+    import datetime as dt
+    import time
+
+    from imagent_server import github, projects
+
+    past = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(minutes=1)).isoformat()
+    store = {"id": "p", "github_token": "old", "github_refresh": "r1", "github_expires": past, "github_repo": "o/r"}
+    calls = []
+
+    async def get(pid):
+        return dict(store)
+
+    async def set_auth(pid, *, token, refresh, expires, login=""):
+        store.update(github_token=token, github_refresh=refresh, github_expires=expires)
+
+    def refresh(rt):
+        calls.append(rt)
+        time.sleep(0.05)
+        future = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(hours=8)).isoformat()
+        return {"token": "new", "refresh": "r2", "expires": future}
+
+    monkeypatch.setattr(projects, "get", get)
+    monkeypatch.setattr(projects, "set_github_auth", set_auth)
+    monkeypatch.setattr(github, "refresh", refresh)
+    monkeypatch.setattr(github, "_refresh_locks", {})
+
+    async def both():
+        p = dict(store)
+        return await asyncio.gather(github.config_for_project(p), github.config_for_project(p))
+
+    a, b = asyncio.run(both())
+    assert calls == ["r1"] and a["token"] == b["token"] == "new"
+
+
+def test_needs_refresh_ahead_of_time():
+    import datetime as dt
+
+    from imagent_server import github
+
+    soon = (dt.datetime.now(dt.timezone.utc) + dt.timedelta(minutes=30)).isoformat()
+    p = {"github_expires": soon, "github_refresh": "r"}
+    assert not github.needs_refresh(p) and github.needs_refresh(p, dt.timedelta(minutes=45))
+    assert not github.needs_refresh({"github_expires": soon, "github_refresh": ""}, dt.timedelta(hours=1))

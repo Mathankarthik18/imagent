@@ -114,6 +114,8 @@ def public(p: dict[str, Any]) -> dict[str, Any]:
         "github_repo": p.get("github_repo") or "", "github_branch": p.get("github_branch") or "",
         "github_path": p.get("github_path") or "", "github_token_hint": _hint(p.get("github_token") or ""),
         "github_login": p.get("github_login") or "",
+        # when a connected account's token runs out, and whether a refresh token is on file to renew it
+        "github_expires": p.get("github_expires") or "", "github_renewable": bool(p.get("github_refresh")),
         "engine": engine.settings(p), "overview": p.get("overview") or "",
         "preferences": learning.preferences(p)}
 

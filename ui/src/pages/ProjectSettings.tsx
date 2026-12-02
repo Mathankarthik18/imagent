@@ -268,6 +268,7 @@ function GithubSettings({ project: p, onSaved }: { project: Project; onSaved: ()
             {p.github_repo && <span className="text-ink-3">· <span className="font-mono text-ink-2">{p.github_repo}{p.github_path ? `/${p.github_path}` : ""}</span></span>}
             <button onClick={disconnect} className="ml-auto text-ink-3 hover:text-critical">Disconnect</button>
           </div>
+          <TokenLife project={p} app={app.data} />
           <RepoPicker project={p} app={app.data} onSaved={onSaved} />
         </>
       ) : manual || (app.data && !app.data.enabled) ? (
@@ -288,7 +289,30 @@ function GithubSettings({ project: p, onSaved }: { project: Project; onSaved: ()
   );
 }
 
-interface GithubApp { enabled: boolean; app_slug: string; install_url: string }
+/** Will this connection keep working? GitHub App sign-ins expire after 8 hours unless the server can renew them. */
+function TokenLife({ project: p, app }: { project: Project; app?: GithubApp }) {
+  if (!p.github_login || !p.github_expires) return null;  // a pasted token, or an app with expiry turned off: no expiry
+  const expired = new Date(p.github_expires).getTime() <= Date.now();
+  if (app?.auto_refresh && p.github_renewable) {
+    return <p className="-mt-1 mb-3 px-1 text-[12px] text-ink-3">The token renews automatically — the connection stays on.</p>;
+  }
+  return (
+    <div className={`mb-3 rounded-md border px-3 py-2.5 text-[12.5px] leading-5 ${expired ? "border-critical/40 bg-critical/5" : "border-accent/40 bg-accent/5"}`}>
+      <div className={`font-medium ${expired ? "text-critical" : "text-ink"}`}>
+        {expired ? "This connection has expired — diagnosis can't read the code and fix PRs fail." : <>This connection expires <Time value={p.github_expires} />.</>}
+      </div>
+      <div className="mt-1 text-ink-2">
+        GitHub App sign-ins last 8 hours. To keep it on, do one of these, then reconnect:
+        <ul className="mt-1 list-disc space-y-0.5 pl-5">
+          <li>Set <span className="font-mono">IMAGENT_GITHUB_CLIENT_SECRET</span> on the server (GitHub App settings › Client secrets › Generate) — imagent then renews it automatically.</li>
+          <li>Or in the GitHub App's settings, turn off <span className="font-medium">“Expire user authorization tokens”</span>.</li>
+        </ul>
+      </div>
+    </div>
+  );
+}
+
+interface GithubApp { enabled: boolean; app_slug: string; install_url: string; auto_refresh?: boolean }
 interface GithubRepo { full_name: string; default_branch: string; private: boolean; pushed_at: string }
 
 function ConnectGithub({ projectId, onConnected, onManual }: { projectId: string; onConnected: () => void; onManual: () => void }) {
