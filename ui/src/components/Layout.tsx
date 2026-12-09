@@ -27,6 +27,20 @@ export function Layout() {
   const inProject = !!currentProject(useLocation().pathname);
   const [keyOpen, setKeyOpen] = useState(false);
   const navigate = useNavigate();
+  const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem("imagent.sidebar") === "collapsed"; } catch { return false; } });
+  const toggleSidebar = () => setCollapsed((c) => {
+    try { localStorage.setItem("imagent.sidebar", c ? "open" : "collapsed"); } catch { /* private mode */ }
+    return !c;
+  });
+
+  // "[" opens / closes the sidebar.
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if (e.key === "[" && !isTyping(e) && !e.metaKey && !e.ctrlKey && !e.altKey) toggleSidebar();
+    };
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  }, []);
 
   // "g" then o / t / h — quick page switching.
   useEffect(() => {
@@ -50,16 +64,20 @@ export function Layout() {
 
   return (
     <div className="flex h-full min-h-0">
-      <aside className="hidden w-[200px] shrink-0 flex-col border-r border-line bg-panel md:flex">
-        <div className="flex h-12 items-center gap-2 px-4">
-          <Logo size={20} />
+      <aside className={`hidden shrink-0 flex-col border-r border-line bg-panel transition-[width] duration-150 md:flex ${collapsed ? "w-[56px]" : "w-[200px]"}`}>
+        <div className={`flex h-12 items-center gap-2 ${collapsed ? "justify-center px-2" : "pl-4 pr-2"}`}>
+          {!collapsed && <Logo size={20} />}
+          <button onClick={toggleSidebar} title={collapsed ? "Open sidebar  [" : "Close sidebar  ["} aria-label={collapsed ? "Open sidebar" : "Close sidebar"}
+            className={`grid size-7 place-items-center rounded-md text-ink-3 hover:bg-hover hover:text-ink ${collapsed ? "" : "ml-auto"}`}>
+            <SidebarIcon open={!collapsed} />
+          </button>
         </div>
-        <ProjectSwitcher />
+        <ProjectSwitcher collapsed={collapsed} />
         <nav className="flex flex-col gap-px px-2 pt-1">
           {inProject && NAV.map((n) => (
-            <NavLink key={n.to} to={pp(n.to)} end={n.to === "/"}
+            <NavLink key={n.to} to={pp(n.to)} end={n.to === "/"} title={collapsed ? `${n.label}  (g ${n.key})` : undefined}
               className={({ isActive }) =>
-                `group flex h-8 items-center gap-2.5 rounded-md pl-1.5 pr-2.5 text-[13px] ${isActive ? "bg-subtle font-medium text-ink" : "text-ink-2 hover:bg-hover hover:text-ink"}`}>
+                `group flex h-8 items-center gap-2.5 rounded-md text-[13px] ${collapsed ? "justify-center" : "pl-1.5 pr-2.5"} ${isActive ? "bg-subtle font-medium text-ink" : "text-ink-2 hover:bg-hover hover:text-ink"}`}>
               {({ isActive }) => (
                 <>
                   {/* Active page: the icon as a brand tile — light glyph on ink, the node lit in ember (like the feature icons). */}
@@ -68,26 +86,33 @@ export function Layout() {
                     : "text-ink-3 group-hover:text-ink-2"}`}>
                     <n.icon size={14} />
                   </span>
-                  {n.label}
-                  <span className="ml-auto hidden font-mono text-[10.5px] text-ink-3 group-hover:inline">g {n.key}</span>
+                  {!collapsed && <>
+                    {n.label}
+                    <span className="ml-auto hidden font-mono text-[10.5px] text-ink-3 group-hover:inline">g {n.key}</span>
+                  </>}
                 </>
               )}
             </NavLink>
           ))}
         </nav>
         <div className="mt-auto space-y-px p-2">
-          <button onClick={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true }))}
-            className="flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-ink-2 hover:bg-hover hover:text-ink">
-            <Icon.search size={15} className="text-ink-3" /> Jump to… <kbd className="ml-auto">⌘K</kbd>
-          </button>
-          <button onClick={() => setKeyOpen(true)} className="flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-ink-2 hover:bg-hover hover:text-ink">
-            <Icon.key size={15} className="text-ink-3" /> Access key
-            {getReadKey() && <Icon.check size={13} className="ml-auto text-good" />}
-          </button>
-          <button onClick={toggleTheme} className="flex h-8 w-full items-center gap-2.5 rounded-md px-2.5 text-ink-2 hover:bg-hover hover:text-ink">
-            {theme === "dark" ? <Icon.sun size={15} className="text-ink-3" /> : <Icon.moon size={15} className="text-ink-3" />}
-            {theme === "dark" ? "Light theme" : "Dark theme"}
-          </button>
+          {(() => {
+            const row = `flex h-8 w-full items-center gap-2.5 rounded-md text-ink-2 hover:bg-hover hover:text-ink ${collapsed ? "justify-center" : "px-2.5"}`;
+            const themeLabel = theme === "dark" ? "Light theme" : "Dark theme";
+            return <>
+              <button onClick={() => window.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true }))} className={row} title={collapsed ? "Jump to…  ⌘K" : undefined}>
+                <Icon.search size={15} className="text-ink-3" />{!collapsed && <>Jump to… <kbd className="ml-auto">⌘K</kbd></>}
+              </button>
+              <button onClick={() => setKeyOpen(true)} className={row} title={collapsed ? "Access key" : undefined}>
+                <Icon.key size={15} className={getReadKey() && collapsed ? "text-good" : "text-ink-3"} />
+                {!collapsed && <>Access key{getReadKey() && <Icon.check size={13} className="ml-auto text-good" />}</>}
+              </button>
+              <button onClick={toggleTheme} className={row} title={collapsed ? themeLabel : undefined}>
+                {theme === "dark" ? <Icon.sun size={15} className="text-ink-3" /> : <Icon.moon size={15} className="text-ink-3" />}
+                {!collapsed && themeLabel}
+              </button>
+            </>;
+          })()}
         </div>
       </aside>
 
@@ -159,7 +184,7 @@ function KeyDialog({ onClose }: { onClose: () => void }) {
 }
 
 /** Top of the sidebar: the current project, a menu to switch, and the way back to all projects. */
-function ProjectSwitcher() {
+function ProjectSwitcher({ collapsed = false }: { collapsed?: boolean }) {
   const project = currentProject(useLocation().pathname);
   const list = useQuery({ queryKey: ["projects"], queryFn: () => api<ProjectList>("/api/projects") });
   const [open, setOpen] = useState(false);
@@ -174,14 +199,23 @@ function ProjectSwitcher() {
   if (!project) {
     return (
       <div className="px-2 pb-1">
-        <Link to="/" className="flex h-8 items-center gap-2.5 rounded-md bg-subtle px-2.5 text-[13px] font-medium text-ink">
-          <Icon.projects size={15} /> Projects
+        <Link to="/" title={collapsed ? "Projects" : undefined}
+          className={`flex h-8 items-center gap-2.5 rounded-md bg-subtle text-[13px] font-medium text-ink ${collapsed ? "justify-center" : "px-2.5"}`}>
+          <Icon.projects size={15} />{!collapsed && " Projects"}
         </Link>
       </div>
     );
   }
   return (
     <div className="relative px-2 pb-2">
+      {collapsed ? (
+        <button onClick={(e) => { e.stopPropagation(); setOpen((o) => !o); }} title={`${current?.name ?? project} — switch project`}
+          className="grid h-10 w-full place-items-center rounded-lg border border-line bg-bg hover:border-line-strong">
+          <span className="grid size-6 place-items-center rounded-md bg-subtle text-[11.5px] font-semibold text-ink-2">
+            {(current?.name ?? project).slice(0, 1).toUpperCase()}
+          </span>
+        </button>
+      ) : (
       <button onClick={(e) => { e.stopPropagation(); setOpen((o) => !o); }}
         className="flex h-10 w-full items-center gap-2.5 rounded-lg border border-line bg-bg px-2.5 text-left hover:border-line-strong">
         <span className="grid size-6 shrink-0 place-items-center rounded-md bg-subtle text-[11.5px] font-semibold text-ink-2">
@@ -193,8 +227,9 @@ function ProjectSwitcher() {
         </span>
         <Icon.chevronDown size={13} className="shrink-0 text-ink-3" />
       </button>
+      )}
       {open && (
-        <div className="absolute inset-x-2 top-11 z-30 overflow-hidden rounded-lg border border-line bg-bg py-1 shadow-[0_12px_32px_-8px_rgb(0_0_0/0.3)]">
+        <div className={`absolute top-11 z-30 ${collapsed ? "left-2 w-56" : "inset-x-2"} overflow-hidden rounded-lg border border-line bg-bg py-1 shadow-[0_12px_32px_-8px_rgb(0_0_0/0.3)]`}>
           {(list.data?.projects ?? []).map((p) => (
             <button key={p.id} onClick={() => navigate(pp("/", p.id))}
               className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-[12.5px] hover:bg-hover ${p.id === project ? "font-medium text-ink" : "text-ink-2"}`}>
@@ -209,5 +244,16 @@ function ProjectSwitcher() {
         </div>
       )}
     </div>
+  );
+}
+
+/** Sidebar toggle: a panel with its left column filled when open. */
+function SidebarIcon({ open }: { open: boolean }) {
+  return (
+    <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} aria-hidden>
+      <rect x="3.75" y="4.75" width="16.5" height="14.5" rx="2.5" />
+      <path d="M9.25 4.75V19.25" />
+      {open && <path d="M5.75 8.5H7.25M5.75 11.5H7.25" strokeLinecap="round" />}
+    </svg>
   );
 }
