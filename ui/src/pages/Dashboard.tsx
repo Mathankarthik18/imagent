@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { BudgetSection, CacheSection, WastedSection } from "../components/CostSections";
 import { EmptyWindow } from "../components/EmptyWindow";
 import { RunningStrip } from "../components/Live";
 import { Icon } from "../components/icons";
@@ -48,7 +49,7 @@ export function Dashboard() {
         { label: "LLM latency", value: fmtDuration(s.llm_p95_ms), sub: `p95 · p50 ${fmtDuration(s.llm_p50_ms)}` },
       ]} />
 
-      <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
+      <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2 [&>*]:min-w-0">
         <Chart title="Cost">
           <AreaChart data={data} margin={chartMargin}>
             <defs>
@@ -91,11 +92,14 @@ export function Dashboard() {
         </Chart>
       </div>
 
+      <BudgetSection />
       <CostWindow />
+      <WastedSection rangeLabel={rangeLabel} />
+      <CacheSection rangeLabel={rangeLabel} />
 
       <People stats={q.data} onPick={(u) => navigate(pp(`/traces?user_id=${encodeURIComponent(u)}`))} />
 
-      <div className="grid gap-x-10 gap-y-8 xl:grid-cols-2">
+      <div className="grid gap-x-10 gap-y-8 xl:grid-cols-2 [&>*]:min-w-0">
         <Section title="Models">
           <Table head={["Model", "Calls", "In / out", "Cache", "p95", "Failed", "Cost"]}
             rows={by_model.map((m) => [

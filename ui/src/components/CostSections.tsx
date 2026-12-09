@@ -2,8 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Bar, BarChart, Cell, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis, CartesianGrid } from "recharts";
-import { Time } from "../components/Time";
-import { ErrorBox, PageHeader, Section, Spinner, StatStrip, controlCls, td, th } from "../components/ui";
+import { Time } from "./Time";
+import { ErrorBox, Section, Spinner, StatStrip, controlCls, td, th } from "./ui";
 import { api, apiPost, type Project } from "../lib/api";
 import { fmtCost, fmtNum, fmtPct } from "../lib/format";
 import { pp } from "../lib/project";
@@ -34,21 +34,10 @@ const TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZon
 const axis = { tick: { fill: "var(--text-3)", fontSize: 11 }, tickLine: false, axisLine: { stroke: "var(--border)" } } as const;
 const REASON_TONE: Record<Reason, string> = { error: "var(--critical)", cancelled: "var(--series-2)", never_finished: "var(--series-3, #a3a3a3)", loop: "var(--series-1)" };
 
-export function Cost() {
-  const { rangeLabel } = useAppState();
-  return (
-    <div className="space-y-10">
-      <PageHeader title="Cost" meta="Where the money goes, what's wasted, and where this month is heading" />
-      <BudgetSection />
-      <WastedSection rangeLabel={rangeLabel} />
-      <CacheSection rangeLabel={rangeLabel} />
-    </div>
-  );
-}
-
 // ── Budget & forecast ───────────────────────────────────────────────────────
 
-function BudgetSection() {
+/** This month: spend so far, forecast, budget and spike days. */
+export function BudgetSection() {
   const { project } = useAppState();
   const q = useQuery({ queryKey: ["cost-budget", project, TZ], queryFn: () => api<Budget>("/api/cost/budget", { project, tz: TZ }) });
   if (q.isError) return <Section title="This month"><ErrorBox error={q.error} /></Section>;
@@ -122,7 +111,7 @@ function BudgetSection() {
                 <span className="w-24 shrink-0 font-medium text-ink">{fmtDay(s.day)}</span>
                 <span className="num w-20 shrink-0 font-medium text-critical">{fmtCost(s.cost_usd)}</span>
                 <span className="w-40 shrink-0 text-ink-3">{s.times ? `${s.times.toFixed(1)}× the usual ${fmtCost(s.usual_usd)}` : "usually ~$0"}</span>
-                <span className="min-w-0 flex-1 truncate text-ink-2">
+                <span className="min-w-0 max-w-full flex-1 truncate text-ink-2">
                   {s.drivers.map((d, i) => <span key={d.agent}>{i ? " · " : ""}<span className="font-mono text-[11.5px]">{d.agent}</span> {fmtCost(d.cost_usd)}</span>)}
                 </span>
               </li>
@@ -176,7 +165,7 @@ function DayTip({ active, payload }: { active?: boolean; payload?: { payload: { 
 
 // ── Wasted spend ────────────────────────────────────────────────────────────
 
-function WastedSection({ rangeLabel }: { rangeLabel: string }) {
+export function WastedSection({ rangeLabel }: { rangeLabel: string }) {
   const base = useBaseParams();
   const q = useQuery({ queryKey: ["cost-wasted", base], queryFn: () => api<Wasted>("/api/cost/wasted", base) });
   if (q.isError) return <Section title="Wasted spend"><ErrorBox error={q.error} /></Section>;
@@ -196,7 +185,7 @@ function WastedSection({ rangeLabel }: { rangeLabel: string }) {
         ...w.reasons.slice(0, 3).map((r) => ({ label: r.label.replace(/ \(.*\)$/, ""), value: fmtCost(r.cost_usd), sub: `${fmtNum(r.runs)} run${r.runs === 1 ? "" : "s"}` })),
       ]} />
 
-      <div className="mt-5 grid gap-x-10 gap-y-6 lg:grid-cols-2">
+      <div className="mt-5 grid gap-x-10 gap-y-6 lg:grid-cols-2 [&>*]:min-w-0">
         <div>
           <h3 className="mb-2 text-[12px] font-medium text-ink-2">Why</h3>
           <ul className="space-y-2">
@@ -243,7 +232,7 @@ function WastedSection({ rangeLabel }: { rangeLabel: string }) {
 
 // ── Cache savings ───────────────────────────────────────────────────────────
 
-function CacheSection({ rangeLabel }: { rangeLabel: string }) {
+export function CacheSection({ rangeLabel }: { rangeLabel: string }) {
   const base = useBaseParams();
   const q = useQuery({ queryKey: ["cost-cache", base], queryFn: () => api<Cache>("/api/cost/cache", base) });
   if (q.isError) return <Section title="Prompt caching"><ErrorBox error={q.error} /></Section>;
