@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -496,3 +497,40 @@ async def app_names(project: str, limit: int = 6) -> list[str]:
 # A text search reads payloads; cap it so a slow one fails fast with advice instead of hanging
 # until the proxy cuts it (an empty error in the UI).
 SEARCH_SETTINGS = {"max_execution_time": 30}
+
+
+_TZ = re.compile(r"^[A-Za-z][A-Za-z0-9_+\-]*(/[A-Za-z0-9_+\-]+){0,2}$")
+
+
+def window_condition(from_min: int, to_min: int, expr: str) -> str:
+    """Minutes-of-day ``expr`` inside [from, to); wraps past midnight when from > to; equal = whole day."""
+    if from_min == to_min:
+        return "1"
+    joiner = "AND" if from_min < to_min else "OR"
+    return f"({expr} >= {int(from_min)} {joiner} {expr} < {int(to_min)})"
+
+
+async def cost_by_window(f: Filters, from_min: int, to_min: int, tz: str) -> dict[str, Any]:
+    """Per day: AI cost and tokens inside a daily time window (in ``tz``), and the whole day's cost.
+    Reads only numeric columns — never payloads — so a long range stays cheap."""
+    if not _TZ.match(tz or ""):
+        tz = "UTC"
+    params: dict[str, Any] = {"tz": tz}
+    where = " AND ".join(_base_where(f, params))
+    local = "toTimeZone(start_time, {tz:String})"
+    w = window_condition(from_min, to_min, f"(toHour({local}) * 60 + toMinute({local}))")
+    rows = await query(f"""
+        SELECT toString(toDate({local})) AS day,
+               sumIf(cost_usd, {w}) AS w_cost,
+               sum(cost_usd) AS d_cost,
+               sumIf(input_tokens, {w}) AS w_in,
+               sumIf(output_tokens, {w}) AS w_out,
+               sumIf(cache_read_tokens, {w}) AS w_cache,
+               countIf(kind = 'llm' AND {w}) AS w_calls,
+               uniqExactIf(trace_id, {w}) AS w_runs
+        FROM {SPANS} WHERE {where}
+        GROUP BY day ORDER BY day""", params)
+    days = [{"day": r["day"], "cost_usd": float(r["w_cost"]), "day_cost_usd": float(r["d_cost"]),
+             "input_tokens": int(r["w_in"]), "output_tokens": int(r["w_out"]), "cache_read_tokens": int(r["w_cache"]),
+             "llm_calls": int(r["w_calls"]), "runs": int(r["w_runs"])} for r in rows]
+    return {"tz": tz, "from_min": from_min, "to_min": to_min, "days": days}

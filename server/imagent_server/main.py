@@ -910,6 +910,17 @@ async def api_stats(f: F) -> dict:
     return await queries.stats(f)
 
 
+@app.get("/api/stats/cost-window", dependencies=read)
+async def api_cost_window(f: F, from_min: int = Query(360, ge=0, le=1439), to_min: int = Query(720, ge=0, le=1440),
+                          tz: str = Query("UTC", max_length=64)) -> dict:
+    """AI cost and tokens per day inside a daily time window, e.g. 06:00–12:00 in the viewer's time zone."""
+    try:
+        return await queries.cost_by_window(f, from_min, to_min % 1440, tz)
+    except Exception as exc:  # noqa: BLE001 — e.g. a time zone ClickHouse doesn't know
+        logger.warning("cost window failed: %s", exc)
+        raise HTTPException(status_code=400, detail=f"Couldn't compute the time-window cost: {str(exc).splitlines()[0][:200]}") from exc
+
+
 # ── UI (built SPA) ───────────────────────────────────────────────────────────
 if (settings.ui_dir / "index.html").exists():
     class _ImmutableAssets(StaticFiles):

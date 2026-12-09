@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { EmptyWindow } from "../components/EmptyWindow";
 import { RunningStrip } from "../components/Live";
 import { Time } from "../components/Time";
-import { ErrorBox, PageHeader, Section, Spinner, StatStrip, td, th } from "../components/ui";
+import { controlCls, ErrorBox, PageHeader, Section, Segmented, Spinner, StatStrip, td, th } from "../components/ui";
 import { api, type Stats } from "../lib/api";
 import { fmtCost, fmtDuration, fmtNum, fmtPct, parseTime } from "../lib/format";
 import { useAppState, useBaseParams } from "../lib/state";
@@ -89,6 +89,8 @@ export function Dashboard() {
           </BarChart>
         </Chart>
       </div>
+
+      <CostWindow />
 
       <People stats={q.data} onPick={(u) => navigate(pp(`/traces?user_id=${encodeURIComponent(u)}`))} />
 
@@ -261,5 +263,131 @@ function Sparkline({ values, muted }: { values: number[]; muted?: boolean }) {
     <svg width={w} height={h} className="ml-auto block" aria-label="runs over time">
       <polyline points={pts} fill="none" stroke={muted ? "var(--text-3)" : "var(--series-1)"} strokeWidth={1.5} strokeLinejoin="round" />
     </svg>
+  );
+}
+
+
+type WindowDay = { day: string; cost_usd: number; day_cost_usd: number; input_tokens: number; output_tokens: number;
+  cache_read_tokens: number; llm_calls: number; runs: number };
+
+const TZ = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch { return "UTC"; } })();
+const toMin = (hhmm: string) => { const [h, m] = hhmm.split(":").map(Number); return (h || 0) * 60 + (m || 0); };
+const saved = (k: string, d: string) => { try { return localStorage.getItem(k) || d; } catch { return d; } };
+const keep = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } };
+
+/** Each day's AI cost and tokens inside a time window the viewer types (e.g. 06:00–12:00, their clock). */
+function CostWindow() {
+  const base = useBaseParams();
+  const [from, setFrom] = useState(() => saved("imagent.costWindow.from", "06:00"));
+  const [to, setTo] = useState(() => saved("imagent.costWindow.to", "12:00"));
+  const [metric, setMetric] = useState<"cost" | "tokens">("cost");
+  const [showTable, setShowTable] = useState(false);
+  const valid = /^\d{2}:\d{2}$/.test(from) && /^\d{2}:\d{2}$/.test(to);
+  const params = { ...base, from_min: toMin(from), to_min: to === "00:00" && from !== "00:00" ? 1440 : toMin(to), tz: TZ };
+  const q = useQuery({
+    queryKey: ["cost-window", params], enabled: valid,
+    queryFn: () => api<{ tz: string; days: WindowDay[] }>("/api/stats/cost-window", params),
+  });
+
+  // Every day of the range gets a bar, even a quiet one.
+  const byDay = new Map((q.data?.days ?? []).map((d) => [d.day, d]));
+  const days: (WindowDay & { label: string; rest: number; tokens: number })[] = [];
+  const end = new Date(base.end);
+  for (const d = new Date(base.start); d <= end && days.length < 400; d.setDate(d.getDate() + 1)) {
+    const key = d.toLocaleDateString("en-CA", { timeZone: TZ });
+    if (days.length && days[days.length - 1].day === key) continue;
+    const r = byDay.get(key) ?? { day: key, cost_usd: 0, day_cost_usd: 0, input_tokens: 0, output_tokens: 0, cache_read_tokens: 0, llm_calls: 0, runs: 0 };
+    days.push({ ...r, label: new Date(`${key}T12:00:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" }),
+      rest: Math.max(0, r.day_cost_usd - r.cost_usd), tokens: r.input_tokens + r.output_tokens });
+  }
+  const total = days.reduce((a, d) => a + d.cost_usd, 0);
+  const dayTotal = days.reduce((a, d) => a + d.day_cost_usd, 0);
+  const tokens = days.reduce((a, d) => a + d.tokens, 0);
+  const active = days.filter((d) => d.cost_usd > 0 || d.tokens > 0);
+  const peak = active.reduce<typeof days[number] | null>((a, d) => (!a || (metric === "cost" ? d.cost_usd > a.cost_usd : d.tokens > a.tokens) ? d : a), null);
+  const span = `${from}–${to}`;
+
+  return (
+    <Section title={`Cost by time of day · ${span}`} actions={
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="inline-flex items-center gap-1.5 text-[12px] text-ink-3">From
+          <input type="time" value={from} onChange={(e) => { setFrom(e.target.value); keep("imagent.costWindow.from", e.target.value); }}
+            className={`${controlCls} h-7 w-[104px]`} /></label>
+        <label className="inline-flex items-center gap-1.5 text-[12px] text-ink-3">to
+          <input type="time" value={to} onChange={(e) => { setTo(e.target.value); keep("imagent.costWindow.to", e.target.value); }}
+            className={`${controlCls} h-7 w-[104px]`} /></label>
+        <Segmented value={metric} onChange={setMetric} options={[{ id: "cost", label: "Cost" }, { id: "tokens", label: "Tokens" }]} />
+      </div>
+    }>
+      {q.isError ? <ErrorBox error={q.error} /> : (
+        <>
+          <div className="mb-3 flex flex-wrap gap-x-6 gap-y-1 text-[12.5px] text-ink-3">
+            <span><b className="num font-semibold text-ink">{fmtCost(total)}</b> in {span} over {days.length} day{days.length === 1 ? "" : "s"}</span>
+            <span><b className="num font-medium text-ink-2">{fmtCost(active.length ? total / active.length : 0)}</b> per active day</span>
+            <span><b className="num font-medium text-ink-2">{fmtPct(dayTotal ? total / dayTotal : 0)}</b> of all cost in this range</span>
+            <span><b className="num font-medium text-ink-2">{fmtNum(tokens)}</b> tokens</span>
+            {peak && <span>highest: <b className="font-medium text-ink-2">{peak.label}</b> ({metric === "cost" ? fmtCost(peak.cost_usd) : fmtNum(peak.tokens)})</span>}
+            <span className="ml-auto">times in {TZ}</span>
+          </div>
+          <div className="h-56">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={days} margin={{ top: 4, right: 4, bottom: 0, left: 0 }} barCategoryGap="18%">
+                <Grid /><XAxis dataKey="label" {...axis} minTickGap={16} />
+                <YAxis {...axis} width={56} tickFormatter={(v: number) => (metric === "cost" ? fmtCost(v) : fmtNum(v))} />
+                <Tooltip cursor={{ fill: "var(--subtle)" }} content={<WindowTip span={span} />} />
+                {metric === "cost" ? (
+                  <>
+                    <Bar dataKey="cost_usd" name={span} stackId="c" fill="var(--series-1)" maxBarSize={40} />
+                    <Bar dataKey="rest" name="Rest of day" stackId="c" fill="var(--series-1)" fillOpacity={0.18} radius={[3, 3, 0, 0]} maxBarSize={40} />
+                  </>
+                ) : (
+                  <>
+                    <Bar dataKey="input_tokens" name="Input" stackId="t" fill="var(--series-1)" maxBarSize={40} />
+                    <Bar dataKey="output_tokens" name="Output" stackId="t" fill="var(--series-2)" radius={[3, 3, 0, 0]} maxBarSize={40} />
+                  </>
+                )}
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+          <div className="mt-2 flex items-center gap-4 text-[11.5px] text-ink-3">
+            {metric === "cost" ? <>
+              <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-sm bg-[var(--series-1)]" />{span}</span>
+              <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-sm bg-[var(--series-1)] opacity-20" />rest of the day</span>
+            </> : <>
+              <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-sm bg-[var(--series-1)]" />input</span>
+              <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-sm bg-[var(--series-2)]" />output</span>
+            </>}
+            <button onClick={() => setShowTable(!showTable)} className="ml-auto hover:text-ink">{showTable ? "Hide" : "Show"} daily numbers</button>
+          </div>
+          {showTable && (
+            <div className="mt-3">
+              <Table head={["Day", `Cost ${span}`, "Share of day", "Input tokens", "Output tokens", "Cached", "LLM calls", "Runs"]}
+                rows={[...active].reverse().map((d) => [
+                  d.label, <span className="text-ink" key="c">{fmtCost(d.cost_usd)}</span>,
+                  fmtPct(d.day_cost_usd ? d.cost_usd / d.day_cost_usd : 0), fmtNum(d.input_tokens), fmtNum(d.output_tokens),
+                  fmtNum(d.cache_read_tokens), fmtNum(d.llm_calls), fmtNum(d.runs),
+                ])} />
+            </div>
+          )}
+        </>
+      )}
+    </Section>
+  );
+}
+
+function WindowTip({ active, payload, span }: { active?: boolean; payload?: { payload: WindowDay & { label: string } }[]; span: string }) {
+  if (!active || !payload?.length) return null;
+  const d = payload[0].payload;
+  const row = (l: string, v: string) => <div className="flex gap-4"><span className="text-ink-3">{l}</span><span className="num ml-auto font-medium">{v}</span></div>;
+  return (
+    <div className="min-w-[200px] space-y-0.5 rounded-md border border-line bg-bg px-3 py-2 text-[12px] shadow-lg">
+      <div className="mb-1 text-ink-3">{d.label} · {span}</div>
+      {row("Cost", fmtCost(d.cost_usd))}
+      {row("Share of the day", fmtPct(d.day_cost_usd ? d.cost_usd / d.day_cost_usd : 0))}
+      {row("Whole day", fmtCost(d.day_cost_usd))}
+      {row("Tokens in / out", `${fmtNum(d.input_tokens)} / ${fmtNum(d.output_tokens)}`)}
+      {row("Cached", fmtNum(d.cache_read_tokens))}
+      {row("LLM calls · runs", `${fmtNum(d.llm_calls)} · ${fmtNum(d.runs)}`)}
+    </div>
   );
 }

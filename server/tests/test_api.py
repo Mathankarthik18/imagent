@@ -714,3 +714,10 @@ def test_new_experiment_helpers_agents_in_runs_and_models(client):
     assert client.get("/api/experiments/candidates", params={"project": "helpers-test", "root_name": "boss", "agents": "boss"}).json()["total"] == 1
     m = client.get("/api/models", params={"project": "helpers-test"}).json()
     assert [u["model"] for u in m["used"]] == ["m-small", "m-big"] and isinstance(m["catalog"], list)
+
+
+def test_window_condition_plain_wrap_and_whole_day():
+    from imagent_server.queries import window_condition
+    assert window_condition(360, 720, "m") == "(m >= 360 AND m < 720)"
+    assert window_condition(1320, 360, "m") == "(m >= 1320 OR m < 360)"  # 22:00–06:00 crosses midnight
+    assert window_condition(0, 0, "m") == "1"
