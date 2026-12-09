@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { EmptyWindow } from "../components/EmptyWindow";
 import { RunningStrip } from "../components/Live";
+import { Icon } from "../components/icons";
 import { Time } from "../components/Time";
-import { controlCls, ErrorBox, PageHeader, Section, Segmented, Spinner, StatStrip, td, th } from "../components/ui";
+import { ErrorBox, PageHeader, Section, Segmented, Spinner, StatStrip, td, th } from "../components/ui";
 import { api, type Stats } from "../lib/api";
 import { fmtCost, fmtDuration, fmtNum, fmtPct, parseTime } from "../lib/format";
 import { useAppState, useBaseParams } from "../lib/state";
@@ -310,12 +311,10 @@ function CostWindow() {
   return (
     <Section title={`Cost by time of day · ${span}`} actions={
       <div className="flex flex-wrap items-center gap-2">
-        <label className="inline-flex items-center gap-1.5 text-[12px] text-ink-3">From
-          <input type="time" value={from} onChange={(e) => { setFrom(e.target.value); keep("imagent.costWindow.from", e.target.value); }}
-            className={`${controlCls} h-7 w-[104px]`} /></label>
-        <label className="inline-flex items-center gap-1.5 text-[12px] text-ink-3">to
-          <input type="time" value={to} onChange={(e) => { setTo(e.target.value); keep("imagent.costWindow.to", e.target.value); }}
-            className={`${controlCls} h-7 w-[104px]`} /></label>
+        <span className="inline-flex items-center gap-1.5 text-[12px] text-ink-3">From
+          <TimePick value={from} onChange={(v) => { setFrom(v); keep("imagent.costWindow.from", v); }} /></span>
+        <span className="inline-flex items-center gap-1.5 text-[12px] text-ink-3">to
+          <TimePick value={to} onChange={(v) => { setTo(v); keep("imagent.costWindow.to", v); }} /></span>
         <Segmented value={metric} onChange={setMetric} options={[{ id: "cost", label: "Cost" }, { id: "tokens", label: "Tokens" }]} />
       </div>
     }>
@@ -388,6 +387,49 @@ function WindowTip({ active, payload, span }: { active?: boolean; payload?: { pa
       {row("Tokens in / out", `${fmtNum(d.input_tokens)} / ${fmtNum(d.output_tokens)}`)}
       {row("Cached", fmtNum(d.cache_read_tokens))}
       {row("LLM calls · runs", `${fmtNum(d.llm_calls)} · ${fmtNum(d.runs)}`)}
+    </div>
+  );
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+const MINUTES = [0, 15, 30, 45];
+
+/** A 24-hour time picker in the app's own style (the browser's native one ignores the theme). */
+function TimePick({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const [h, m] = value.split(":").map(Number);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  const cell = (on: boolean) => `h-7 rounded-md text-[12px] num ${on ? "bg-ink font-medium text-bg" : "text-ink-2 hover:bg-subtle hover:text-ink"}`;
+  return (
+    <div ref={ref} className="relative">
+      <button onClick={() => setOpen(!open)} aria-haspopup="dialog" aria-expanded={open}
+        className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[12.5px] text-ink num ${open ? "border-line-strong" : "border-line hover:border-line-strong"}`}>
+        <Icon.clock size={12} className="text-ink-3" />{value}
+      </button>
+      {open && (
+        <div role="dialog" className="absolute right-0 z-30 mt-1 w-[248px] rounded-lg border border-line bg-bg p-2.5 shadow-lg">
+          <div className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-ink-3">Hour</div>
+          <div className="grid grid-cols-6 gap-1">
+            {Array.from({ length: 24 }, (_, i) => (
+              <button key={i} onClick={() => onChange(`${pad(i)}:${pad(m || 0)}`)} className={cell(i === h)}>{pad(i)}</button>
+            ))}
+          </div>
+          <div className="mb-1.5 mt-2.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-ink-3">Minute</div>
+          <div className="grid grid-cols-4 gap-1">
+            {MINUTES.map((mm) => (
+              <button key={mm} onClick={() => { onChange(`${pad(h || 0)}:${pad(mm)}`); setOpen(false); }} className={cell(mm === m)}>:{pad(mm)}</button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
