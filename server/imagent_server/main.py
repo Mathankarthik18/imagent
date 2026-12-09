@@ -17,7 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from opentelemetry.proto.collector.trace.v1.trace_service_pb2 import ExportTraceServiceResponse
 
-from . import agent_view, blueprints, checks, fix_chat, compare, db, diagnose, engine, experiments, github, investigator, learning, rules, screener, judge, live, price_sync, projects, queries, stitch
+from . import agent_view, blueprints, checks, cost, fix_chat, compare, db, diagnose, engine, experiments, github, investigator, learning, rules, screener, judge, live, price_sync, projects, queries, stitch
 from . import pricing
 from .config import settings
 from .ingest import decode_request, split_rows
@@ -179,6 +179,7 @@ class ProjectPatch(BaseModel):
     engine: dict | None = None        # issue engine settings (merged into the saved ones)
     preferences: dict | None = None   # learned preferences, as edited in Settings
     overview: str | None = Field(None, max_length=20000)
+    cost_budget_usd: float | None = Field(None, ge=0, le=1_000_000)  # monthly AI budget; 0 clears it
 
 
 @app.post("/api/projects", dependencies=read)
@@ -205,7 +206,8 @@ async def api_update_project(project_id: str, body: ProjectPatch) -> dict:
                               judge_base_url=body.judge_base_url,
                               github={k: getattr(body, k) for k in ("github_repo", "github_token", "github_branch", "github_path")},
                               engine_patch=body.engine, overview=body.overview,
-                              preferences=json.dumps(learning.clean(body.preferences)) if body.preferences is not None else None)
+                              preferences=json.dumps(learning.clean(body.preferences)) if body.preferences is not None else None,
+                              cost_budget_usd=body.cost_budget_usd)
     if not p:
         raise HTTPException(status_code=404, detail="project not found")
     return p
@@ -908,6 +910,27 @@ async def api_runner_complete(body: CompleteIn, project: IngestProject) -> dict:
 @app.get("/api/stats", dependencies=read)
 async def api_stats(f: F) -> dict:
     return await queries.stats(f)
+
+
+@app.get("/api/cost/wasted", dependencies=read)
+async def api_cost_wasted(f: F) -> dict:
+    """Runs in the range that failed, were cancelled, never finished or looped — and their cost."""
+    return await cost.wasted(f)
+
+
+@app.get("/api/cost/cache", dependencies=read)
+async def api_cost_cache(f: F) -> dict:
+    """Prompt caching per model and agent: hit rate, money saved, and the most it could still save."""
+    return await cost.cache(f)
+
+
+@app.get("/api/cost/budget", dependencies=read)
+async def api_cost_budget(project: str, tz: str = Query("UTC", max_length=64)) -> dict:
+    """This month's spend, forecast to month end, the project's budget and spike days."""
+    p = await projects.get(project)
+    if not p:
+        raise HTTPException(status_code=404, detail="project not found")
+    return await cost.budget(project, tz, projects.budget_of(p))
 
 
 @app.get("/api/stats/cost-window", dependencies=read)

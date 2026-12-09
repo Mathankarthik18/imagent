@@ -62,11 +62,11 @@ DDL = [
 DDL += [f"ALTER TABLE {PROJECTS} ADD COLUMN IF NOT EXISTS {c} String DEFAULT ''"
         for c in ("rubric", "judge_key", "judge_model", "judge_base_url",
                   "github_repo", "github_token", "github_branch", "github_path",
-                  "github_login", "github_refresh", "github_expires", "engine", "overview", "preferences")]
+                  "github_login", "github_refresh", "github_expires", "engine", "overview", "preferences", "cost_budget")]
 
 _COLS = ["id", "name", "description", "key_hash", "key_hint", "archived", "rubric",
          "judge_key", "judge_model", "judge_base_url", "github_repo", "github_token", "github_branch", "github_path",
-         "github_login", "github_refresh", "github_expires", "engine", "overview", "preferences",
+         "github_login", "github_refresh", "github_expires", "engine", "overview", "preferences", "cost_budget",
          "created_at", "updated_at"]
 _cache: dict[str, Any] = {"at": 0.0, "by_hash": {}}
 CACHE_SECONDS = 10
@@ -117,7 +117,15 @@ def public(p: dict[str, Any]) -> dict[str, Any]:
         # when a connected account's token runs out, and whether a refresh token is on file to renew it
         "github_expires": p.get("github_expires") or "", "github_renewable": bool(p.get("github_refresh")),
         "engine": engine.settings(p), "overview": p.get("overview") or "",
-        "preferences": learning.preferences(p)}
+        "preferences": learning.preferences(p), "cost_budget_usd": budget_of(p)}
+
+
+def budget_of(p: dict[str, Any] | None) -> float:
+    """The project's monthly AI budget in USD (0 = none set)."""
+    try:
+        return float((p or {}).get("cost_budget") or 0)
+    except ValueError:
+        return 0.0
 
 
 def _hint(key: str) -> str:
@@ -138,7 +146,7 @@ async def create(name: str, description: str = "", project_id: str | None = None
            "archived": 0, "rubric": "", "judge_key": "", "judge_model": "", "judge_base_url": "",
            "github_repo": "", "github_token": "", "github_branch": "", "github_path": "",
            "github_login": "", "github_refresh": "", "github_expires": "", "engine": "", "overview": "", "preferences": "",
-           "created_at": _now()}
+           "cost_budget": "", "created_at": _now()}
     await _write(row)
     return public(row) | {"key": raw}
 
@@ -147,7 +155,8 @@ async def update(project_id: str, *, name: str | None = None, description: str |
                  archived: bool | None = None, rubric: str | None = None, judge_key: str | None = None,
                  judge_model: str | None = None, judge_base_url: str | None = None,
                  github: dict[str, str | None] | None = None, engine_patch: dict[str, Any] | None = None,
-                 overview: str | None = None, preferences: str | None = None) -> dict[str, Any] | None:
+                 overview: str | None = None, preferences: str | None = None,
+                 cost_budget_usd: float | None = None) -> dict[str, Any] | None:
     p = await get(project_id)
     if not p:
         return None
@@ -171,6 +180,8 @@ async def update(project_id: str, *, name: str | None = None, description: str |
         p["overview"] = overview.strip()[:20000]
     if preferences is not None:  # JSON, from learning or edited in Settings
         p["preferences"] = preferences
+    if cost_budget_usd is not None:  # 0 clears it
+        p["cost_budget"] = f"{cost_budget_usd:.2f}" if cost_budget_usd > 0 else ""
     for k, v in (github or {}).items():  # github_repo / _token / _branch / _path; "" clears
         if v is not None:
             p[k] = v.strip().strip("/") if k != "github_token" else v.strip()
