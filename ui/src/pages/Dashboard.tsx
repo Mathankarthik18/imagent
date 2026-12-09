@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { BudgetSection, CacheSection, WastedSection } from "../components/CostSections";
+import { BudgetSection, CacheSection, useMonthBudget, WastedSection } from "../components/CostSections";
 import { EmptyWindow } from "../components/EmptyWindow";
 import { RunningStrip } from "../components/Live";
 import { Icon } from "../components/icons";
@@ -13,11 +13,22 @@ import { fmtCost, fmtDuration, fmtNum, fmtPct, parseTime } from "../lib/format";
 import { useAppState, useBaseParams } from "../lib/state";
 import { pp } from "../lib/project";
 
+type TabId = "health" | "cost" | "usage";
+const TABS: { id: TabId; label: string; question: string }[] = [
+  { id: "health", label: "Health", question: "Is it working? Runs, failures and speed." },
+  { id: "cost", label: "Cost", question: "What does it cost, where does the money go, and what's wasted?" },
+  { id: "usage", label: "Usage", question: "Who and what uses it: people, agents, models and tokens." },
+];
+
 export function Dashboard() {
   const base = useBaseParams();
   const { rangeLabel } = useAppState();
   const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const tab = (TABS.find((t) => t.id === params.get("tab"))?.id) ?? (saved("imagent.overview.tab", "health") as TabId);
+  const pick = (t: TabId) => { keep("imagent.overview.tab", t); setParams((p) => { p.set("tab", t); return p; }, { replace: true }); };
   const q = useQuery({ queryKey: ["stats", base], queryFn: () => api<Stats>("/api/stats", base) });
+  const month = useMonthBudget();
 
   if (q.isError) return <ErrorBox error={q.error} />;
   if (q.isPending) return <Spinner />;
@@ -34,113 +45,181 @@ export function Dashboard() {
     ...p, label: fmtTick(p.t),
     llm_p50_ms: p.llm_calls ? p.llm_p50_ms : null, llm_p95_ms: p.llm_calls ? p.llm_p95_ms : null,
   }));
+  const m = month.data;
+  const over = m?.budget_usd ? m.forecast_usd - m.budget_usd : null;
+  const current = TABS.find((t) => t.id === tab)!;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <PageHeader title="Overview" meta={rangeLabel} />
       <RunningStrip onOpen={(r) => navigate(pp(`/traces/${r.trace_id}`))} />
 
+      {/* The five numbers to read first; each tab below explains one of them. */}
       <StatStrip items={[
-        { label: "Traces", value: fmtNum(s.traces), sub: `${fmtNum(s.llm_calls)} LLM · ${fmtNum(s.tool_calls)} tool calls` },
-        { label: "Cost", value: fmtCost(s.cost_usd), sub: s.unpriced_llm_calls ? `${s.unpriced_llm_calls} calls unpriced` : `${fmtCost(s.cost_usd / s.traces)} per trace` },
-        { label: "Tokens", value: fmtNum(s.input_tokens + s.output_tokens), sub: `${fmtNum(s.input_tokens)} in · ${fmtNum(s.output_tokens)} out` },
-        { label: "Cache hit", value: fmtPct(s.input_tokens ? s.cache_read_tokens / s.input_tokens : 0), sub: `${fmtNum(s.cache_read_tokens)} cached tokens` },
-        { label: "Failed traces", value: fmtPct(s.error_traces / s.traces), sub: `${s.error_traces} of ${s.traces}`, tone: s.error_traces ? "critical" : undefined },
+        { label: "Runs", value: fmtNum(s.traces), sub: `${fmtNum(s.llm_calls)} LLM · ${fmtNum(s.tool_calls)} tool calls` },
+        { label: "Failed runs", value: fmtPct(s.error_traces / s.traces), sub: `${s.error_traces} of ${s.traces}`, tone: s.error_traces ? "critical" : undefined },
         { label: "LLM latency", value: fmtDuration(s.llm_p95_ms), sub: `p95 · p50 ${fmtDuration(s.llm_p50_ms)}` },
+        { label: "Cost", value: fmtCost(s.cost_usd), sub: s.unpriced_llm_calls ? `${s.unpriced_llm_calls} calls unpriced` : `${fmtCost(s.cost_usd / s.traces)} per run` },
+        { label: "This month, forecast", value: m ? fmtCost(m.forecast_usd) : "—", tone: over != null && over > 0 ? "critical" : undefined,
+          sub: !m ? "" : m.budget_usd ? (over! > 0 ? `${fmtCost(over!)} over the ${fmtCost(m.budget_usd)} budget` : `within the ${fmtCost(m.budget_usd)} budget`) : `${fmtCost(m.spent_usd)} spent so far` },
       ]} />
 
-      <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2 [&>*]:min-w-0">
-        <Chart title="Cost">
-          <AreaChart data={data} margin={chartMargin}>
-            <defs>
-              <linearGradient id="costFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--series-1)" stopOpacity={0.18} />
-                <stop offset="100%" stopColor="var(--series-1)" stopOpacity={0} />
-              </linearGradient>
-            </defs>
-            <Grid /><XAxis dataKey="label" {...axis} minTickGap={32} />
-            <YAxis {...axis} width={52} tickFormatter={(v: number) => fmtCost(v)} />
-            <Tooltip content={<Tip format={fmtCost} />} cursor={{ stroke: "var(--border-strong)" }} />
-            <Area type="monotone" dataKey="cost_usd" name="Cost" stroke="var(--series-1)" strokeWidth={1.75} fill="url(#costFill)"
-              activeDot={{ r: 3.5, stroke: "var(--bg)", strokeWidth: 2 }} />
-          </AreaChart>
-        </Chart>
-        <Chart title="LLM latency" legend={[["p50", "var(--series-1)"], ["p95", "var(--series-2)"]]}>
-          <LineChart data={data} margin={chartMargin}>
-            <Grid /><XAxis dataKey="label" {...axis} minTickGap={32} />
-            <YAxis {...axis} width={52} tickFormatter={(v: number) => fmtDuration(v)} />
-            <Tooltip content={<Tip format={fmtDuration} />} cursor={{ stroke: "var(--border-strong)" }} />
-            <Line type="monotone" dataKey="llm_p50_ms" name="p50" stroke="var(--series-1)" strokeWidth={1.75} dot={false} activeDot={{ r: 3.5, stroke: "var(--bg)", strokeWidth: 2 }} />
-            <Line type="monotone" dataKey="llm_p95_ms" name="p95" stroke="var(--series-2)" strokeWidth={1.75} dot={false} activeDot={{ r: 3.5, stroke: "var(--bg)", strokeWidth: 2 }} />
-          </LineChart>
-        </Chart>
-        <Chart title="Traces">
-          <BarChart data={data} margin={chartMargin} barCategoryGap={2}>
-            <Grid /><XAxis dataKey="label" {...axis} minTickGap={32} />
-            <YAxis {...axis} width={36} allowDecimals={false} />
-            <Tooltip content={<Tip format={fmtNum} />} cursor={{ fill: "var(--subtle)" }} />
-            <Bar dataKey="traces" name="Traces" fill="var(--series-1)" radius={[3, 3, 0, 0]} maxBarSize={22} />
-          </BarChart>
-        </Chart>
-        <Chart title="Failed spans">
-          <BarChart data={data} margin={chartMargin} barCategoryGap={2}>
-            <Grid /><XAxis dataKey="label" {...axis} minTickGap={32} />
-            <YAxis {...axis} width={36} allowDecimals={false} />
-            <Tooltip content={<Tip format={fmtNum} />} cursor={{ fill: "var(--subtle)" }} />
-            <Bar dataKey="errors" name="Failed" fill="var(--critical)" radius={[3, 3, 0, 0]} maxBarSize={22} />
-          </BarChart>
-        </Chart>
+      <div>
+        <div role="tablist" className="flex gap-6 border-b border-line">
+          {TABS.map((t) => (
+            <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => pick(t.id)}
+              className={`-mb-px border-b-2 pb-2.5 pt-1 text-[13.5px] ${tab === t.id ? "border-ink font-semibold text-ink" : "border-transparent text-ink-3 hover:text-ink-2"}`}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <p className="mt-2.5 text-[12.5px] text-ink-3">{current.question}</p>
       </div>
 
-      <BudgetSection />
-      <CostWindow />
-      <WastedSection rangeLabel={rangeLabel} />
-      <CacheSection rangeLabel={rangeLabel} />
+      {tab === "health" && (
+        <div className="space-y-8">
+          <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2 [&>*]:min-w-0">
+            <Chart title="Runs">
+              <BarChart data={data} margin={chartMargin} barCategoryGap={2}>
+                <Grid /><XAxis dataKey="label" {...axis} minTickGap={32} />
+                <YAxis {...axis} width={36} allowDecimals={false} />
+                <Tooltip content={<Tip format={fmtNum} />} cursor={{ fill: "var(--subtle)" }} />
+                <Bar dataKey="traces" name="Runs" fill="var(--series-1)" radius={[3, 3, 0, 0]} maxBarSize={22} />
+              </BarChart>
+            </Chart>
+            <Chart title="Failed steps">
+              <BarChart data={data} margin={chartMargin} barCategoryGap={2}>
+                <Grid /><XAxis dataKey="label" {...axis} minTickGap={32} />
+                <YAxis {...axis} width={36} allowDecimals={false} />
+                <Tooltip content={<Tip format={fmtNum} />} cursor={{ fill: "var(--subtle)" }} />
+                <Bar dataKey="errors" name="Failed" fill="var(--critical)" radius={[3, 3, 0, 0]} maxBarSize={22} />
+              </BarChart>
+            </Chart>
+            <Chart title="LLM latency" legend={[["p50", "var(--series-1)"], ["p95", "var(--series-2)"]]}>
+              <LineChart data={data} margin={chartMargin}>
+                <Grid /><XAxis dataKey="label" {...axis} minTickGap={32} />
+                <YAxis {...axis} width={52} tickFormatter={(v: number) => fmtDuration(v)} />
+                <Tooltip content={<Tip format={fmtDuration} />} cursor={{ stroke: "var(--border-strong)" }} />
+                <Line type="monotone" dataKey="llm_p50_ms" name="p50" stroke="var(--series-1)" strokeWidth={1.75} dot={false} activeDot={{ r: 3.5, stroke: "var(--bg)", strokeWidth: 2 }} />
+                <Line type="monotone" dataKey="llm_p95_ms" name="p95" stroke="var(--series-2)" strokeWidth={1.75} dot={false} activeDot={{ r: 3.5, stroke: "var(--bg)", strokeWidth: 2 }} />
+              </LineChart>
+            </Chart>
+            <Section title="Top failures">
+              {errors.length === 0 ? <p className="border-t border-line py-3 text-ink-3">No failures in this window.</p> : (
+                <ul className="max-h-48 overflow-y-auto border-t border-line">
+                  {errors.map((e, i) => (
+                    <li key={i} onClick={() => navigate(pp(`/traces/${e.sample_trace_id}`))} className="cursor-pointer border-b border-line/70 py-2.5 hover:bg-hover">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="truncate font-medium">{e.name}</span>
+                        <span className="num shrink-0 text-[12px] text-ink-3">{e.count}× · <Time value={e.last_seen} /></span>
+                      </div>
+                      <p className="mt-0.5 truncate font-mono text-[12px] text-critical">{e.message || "no message"}</p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Section>
+          </div>
+          <Section title="Tools · failures and speed">
+            <Table head={["Tool", "Calls", "Failure rate", "Avg", "p95"]}
+              rows={[...by_tool].sort((a, b) => b.errors - a.errors || b.p95_ms - a.p95_ms).map((t) => [
+                <span className="font-mono text-[12px]" key="t">{t.name}</span>, fmtNum(t.calls),
+                <span key="r" className={t.errors ? "text-critical" : ""}>{fmtPct(t.calls ? t.errors / t.calls : 0)}</span>,
+                fmtDuration(t.avg_ms), fmtDuration(t.p95_ms),
+              ])} />
+          </Section>
+        </div>
+      )}
 
-      <People stats={q.data} onPick={(u) => navigate(pp(`/traces?user_id=${encodeURIComponent(u)}`))} />
+      {tab === "cost" && (
+        <div className="space-y-10">
+          <BudgetSection />
+          <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2 [&>*]:min-w-0">
+            <Chart title={`Cost · ${rangeLabel}`}>
+              <AreaChart data={data} margin={chartMargin}>
+                <defs>
+                  <linearGradient id="costFill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="var(--series-1)" stopOpacity={0.18} />
+                    <stop offset="100%" stopColor="var(--series-1)" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <Grid /><XAxis dataKey="label" {...axis} minTickGap={32} />
+                <YAxis {...axis} width={52} tickFormatter={(v: number) => fmtCost(v)} />
+                <Tooltip content={<Tip format={fmtCost} />} cursor={{ stroke: "var(--border-strong)" }} />
+                <Area type="monotone" dataKey="cost_usd" name="Cost" stroke="var(--series-1)" strokeWidth={1.75} fill="url(#costFill)"
+                  activeDot={{ r: 3.5, stroke: "var(--bg)", strokeWidth: 2 }} />
+              </AreaChart>
+            </Chart>
+            <Section title="Where the money goes">
+              <ShareBars rows={[
+                ...by_agent.filter((a) => a.cost_usd > 0).map((a) => ({ label: a.agent === "(none)" ? "unattributed" : a.agent, kind: "agent", cost: a.cost_usd })),
+              ]} total={s.cost_usd} />
+              <div className="mt-4" />
+              <ShareBars rows={by_model.filter((x) => x.cost_usd > 0).map((x) => ({ label: x.model || "unknown", kind: "model", cost: x.cost_usd }))} total={s.cost_usd} />
+            </Section>
+          </div>
+          <CostWindow />
+          <WastedSection rangeLabel={rangeLabel} />
+          <CacheSection rangeLabel={rangeLabel} />
+        </div>
+      )}
 
-      <div className="grid gap-x-10 gap-y-8 xl:grid-cols-2 [&>*]:min-w-0">
-        <Section title="Models">
-          <Table head={["Model", "Calls", "In / out", "Cache", "p95", "Failed", "Cost"]}
-            rows={by_model.map((m) => [
-              <span className="font-mono text-[12px]" key="m">{m.model || "unknown"}</span>, fmtNum(m.calls),
-              `${fmtNum(m.input_tokens)} / ${fmtNum(m.output_tokens)}`, fmtPct(m.input_tokens ? m.cache_read_tokens / m.input_tokens : 0),
-              fmtDuration(m.p95_ms), <Fail n={m.errors} key="e" />, <span className="text-ink" key="c">{fmtCost(m.cost_usd)}</span>,
-            ])} />
-        </Section>
-        <Section title="Agents">
-          <Table head={["Agent", "Traces", "LLM", "Tools", "Run p95", "Failed", "Cost"]}
-            onRow={(i) => by_agent[i].agent !== "(none)" && navigate(pp(`/traces?agent=${encodeURIComponent(by_agent[i].agent)}`))}
-            rows={by_agent.map((a) => [
-              a.agent === "(none)" ? <span className="text-ink-3" key="a">unattributed</span> : a.agent,
-              fmtNum(a.traces), fmtNum(a.llm_calls), fmtNum(a.tool_calls), fmtDuration(a.p95_ms),
-              <Fail n={a.errors} key="e" />, <span className="text-ink" key="c">{fmtCost(a.cost_usd)}</span>,
-            ])} />
-        </Section>
-        <Section title="Tools">
-          <Table head={["Tool", "Calls", "Failure rate", "Avg", "p95"]}
-            rows={by_tool.map((t) => [
-              <span className="font-mono text-[12px]" key="t">{t.name}</span>, fmtNum(t.calls),
-              <span key="r" className={t.errors ? "text-critical" : ""}>{fmtPct(t.calls ? t.errors / t.calls : 0)}</span>,
-              fmtDuration(t.avg_ms), fmtDuration(t.p95_ms),
-            ])} />
-        </Section>
-        <Section title="Top failures">
-          {errors.length === 0 ? <p className="border-t border-line py-3 text-ink-3">No failures in this window.</p> : (
-            <ul className="border-t border-line">
-              {errors.map((e, i) => (
-                <li key={i} onClick={() => navigate(pp(`/traces/${e.sample_trace_id}`))} className="cursor-pointer border-b border-line/70 py-2.5 hover:bg-hover">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="truncate font-medium">{e.name}</span>
-                    <span className="num shrink-0 text-[12px] text-ink-3">{e.count}× · <Time value={e.last_seen} /></span>
-                  </div>
-                  <p className="mt-0.5 truncate font-mono text-[12px] text-critical">{e.message || "no message"}</p>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Section>
-      </div>
+      {tab === "usage" && (
+        <div className="space-y-8">
+          <StatStrip items={[
+            { label: "Tokens", value: fmtNum(s.input_tokens + s.output_tokens), sub: `${fmtNum(s.input_tokens)} in · ${fmtNum(s.output_tokens)} out` },
+            { label: "Cached tokens", value: fmtNum(s.cache_read_tokens), sub: `${fmtPct(s.input_tokens ? s.cache_read_tokens / s.input_tokens : 0)} of input` },
+            { label: "LLM calls", value: fmtNum(s.llm_calls), sub: `${(s.llm_calls / s.traces).toFixed(1)} per run` },
+            { label: "Tool calls", value: fmtNum(s.tool_calls), sub: `${(s.tool_calls / s.traces).toFixed(1)} per run` },
+          ]} />
+          <People stats={q.data} onPick={(u) => navigate(pp(`/traces?user_id=${encodeURIComponent(u)}`))} />
+          <Section title="Agents">
+            <Table head={["Agent", "Runs", "LLM", "Tools", "Run p95", "Failed", "Cost"]}
+              onRow={(i) => by_agent[i].agent !== "(none)" && navigate(pp(`/traces?agent=${encodeURIComponent(by_agent[i].agent)}`))}
+              rows={by_agent.map((a) => [
+                a.agent === "(none)" ? <span className="text-ink-3" key="a">unattributed</span> : a.agent,
+                fmtNum(a.traces), fmtNum(a.llm_calls), fmtNum(a.tool_calls), fmtDuration(a.p95_ms),
+                <Fail n={a.errors} key="e" />, <span className="text-ink" key="c">{fmtCost(a.cost_usd)}</span>,
+              ])} />
+          </Section>
+          <Section title="Models">
+            <Table head={["Model", "Calls", "In / out", "Cache", "p95", "Failed", "Cost"]}
+              rows={by_model.map((m) => [
+                <span className="font-mono text-[12px]" key="m">{m.model || "unknown"}</span>, fmtNum(m.calls),
+                `${fmtNum(m.input_tokens)} / ${fmtNum(m.output_tokens)}`, fmtPct(m.input_tokens ? m.cache_read_tokens / m.input_tokens : 0),
+                fmtDuration(m.p95_ms), <Fail n={m.errors} key="e" />, <span className="text-ink" key="c">{fmtCost(m.cost_usd)}</span>,
+              ])} />
+          </Section>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Top cost shares as labelled bars (top 6, rest folded into "other"). */
+function ShareBars({ rows, total }: { rows: { label: string; kind: string; cost: number }[]; total: number }) {
+  if (!rows.length) return <p className="text-[12.5px] text-ink-3">No cost recorded.</p>;
+  const sorted = [...rows].sort((a, b) => b.cost - a.cost);
+  const top = sorted.slice(0, 6);
+  const rest = sorted.slice(6).reduce((a, r) => a + r.cost, 0);
+  const all = rest > 0 ? [...top, { label: "other", kind: top[0].kind, cost: rest }] : top;
+  return (
+    <div>
+      <div className="mb-1.5 text-[11px] font-medium uppercase tracking-[0.06em] text-ink-3">By {top[0].kind}</div>
+      <ul className="space-y-1.5">
+        {all.map((r, i) => (
+          <li key={`${r.label}-${i}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 text-[12.5px]">
+            <div className="min-w-0">
+              <div className="flex items-baseline gap-2">
+                <span className="truncate font-mono text-[12px] text-ink-2">{r.label}</span>
+                <span className="ml-auto shrink-0 text-[11.5px] text-ink-3">{fmtPct(total ? r.cost / total : 0)}</span>
+              </div>
+              <div className="mt-0.5 h-1.5 rounded-full bg-subtle"><div className="h-full rounded-full bg-[var(--series-1)]" style={{ width: `${total ? (r.cost / total) * 100 : 0}%` }} /></div>
+            </div>
+            <span className="num w-16 text-right font-medium text-ink">{fmtCost(r.cost)}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

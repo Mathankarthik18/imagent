@@ -36,10 +36,15 @@ const REASON_TONE: Record<Reason, string> = { error: "var(--critical)", cancelle
 
 // ── Budget & forecast ───────────────────────────────────────────────────────
 
+/** This calendar month's spend, forecast and budget (shared by the headline numbers and the Cost tab). */
+export function useMonthBudget() {
+  const { project } = useAppState();
+  return useQuery({ queryKey: ["cost-budget", project, TZ], queryFn: () => api<Budget>("/api/cost/budget", { project, tz: TZ }) });
+}
+
 /** This month: spend so far, forecast, budget and spike days. */
 export function BudgetSection() {
-  const { project } = useAppState();
-  const q = useQuery({ queryKey: ["cost-budget", project, TZ], queryFn: () => api<Budget>("/api/cost/budget", { project, tz: TZ }) });
+  const q = useMonthBudget();
   if (q.isError) return <Section title="This month"><ErrorBox error={q.error} /></Section>;
   if (!q.data) return <Section title="This month"><Spinner /></Section>;
   const b = q.data;
@@ -59,6 +64,7 @@ export function BudgetSection() {
 
   return (
     <Section title={`This month · ${monthName}`} actions={<BudgetEditor current={b.budget_usd} />}>
+      <p className="-mt-1 mb-3 text-[12px] text-ink-3">The calendar month in your time zone — not affected by the date range at the top.</p>
       <StatStrip items={[
         { label: "Spent so far", value: fmtCost(b.spent_usd),
           sub: vsLast == null ? `${b.days_in_month - b.days_left} of ${b.days_in_month} days` : `${vsLast >= 0 ? "▲" : "▼"} ${fmtPct(Math.abs(vsLast))} vs same point last month` },
