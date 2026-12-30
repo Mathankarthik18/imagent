@@ -138,9 +138,10 @@ async def ensure_schema() -> None:
     from .learning import DDL as LEARNING_DDL
     from .checks import DDL as CHECKS_DDL
     from .fix_chat import DDL as FIX_CHAT_DDL
+    from .evals import DDL as EVALS_DDL
 
     client = await get_client()
-    for ddl in [*_SCHEMA, *_MIGRATIONS, PRICES_DDL, *EXPERIMENT_DDL, *BLUEPRINT_DDL, *PROJECT_DDL, *DIAGNOSE_DDL, *ENGINE_DDL, *RULES_DDL, *SCREENER_DDL, *LEARNING_DDL, *CHECKS_DDL, *FIX_CHAT_DDL]:
+    for ddl in [*_SCHEMA, *_MIGRATIONS, PRICES_DDL, *EXPERIMENT_DDL, *BLUEPRINT_DDL, *PROJECT_DDL, *DIAGNOSE_DDL, *ENGINE_DDL, *RULES_DDL, *SCREENER_DDL, *LEARNING_DDL, *CHECKS_DDL, *FIX_CHAT_DDL, *EVALS_DDL]:
         await client.command(ddl)
     await _ensure_search_text()
     logger.info("ClickHouse schema ready (%s)", SPANS)

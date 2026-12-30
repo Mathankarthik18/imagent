@@ -16,6 +16,7 @@ import { Icon } from "./icons";
 import { Link } from "react-router-dom";
 import { pp } from "../lib/project";
 import { DiagnosisPanel, useTraceDiagnosis } from "./Diagnosis";
+import { EvalRunButton } from "./EvalBits";
 import { Drawer } from "./Drawer";
 
 export function useTrace(traceId: string) {
@@ -86,6 +87,7 @@ export function TraceView({ traceId, selected, onSelect, splitId = "trace", heig
         )}
         {!player.on && stats.llm > 0 && <TryModel traceId={traceId} root={stats.root} span={span} spans={spans} />}
         {!player.on && <DiagnoseRun traceId={traceId} failed={stats.failed > 0} />}
+        {!player.on && stats.root?.kind === "agent" && <EvalRunButton traceId={traceId} />}
         {!player.on && <FlagRun traceId={traceId} />}
         {!player.on && <AgentHandoff kind="trace" id={traceId} />}
         {!player.on && <RunSignals traceId={traceId} onSelect={onSelect} />}

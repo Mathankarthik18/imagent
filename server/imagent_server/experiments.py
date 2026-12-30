@@ -122,10 +122,10 @@ def runners(project: str | None = None) -> list[dict[str, Any]]:
 
 # ── experiments ──────────────────────────────────────────────────────────────
 async def create(*, name: str, agent: str, project: str, source_trace_ids: list[str], variants: list[dict[str, Any]],
-                 repeats: int, tool_mode: str) -> dict[str, Any]:
+                 repeats: int, tool_mode: str, extra: dict[str, Any] | None = None) -> dict[str, Any]:
     exp_id = uuid.uuid4().hex[:12]
     now = _now()
-    config = {"source_trace_ids": source_trace_ids, "variants": variants, "repeats": repeats, "tool_mode": tool_mode}
+    config = {"source_trace_ids": source_trace_ids, "variants": variants, "repeats": repeats, "tool_mode": tool_mode} | (extra or {})
     client = await get_client()
     await client.insert(EXPERIMENTS, [[exp_id, project, name, agent, "running", json.dumps(config), now, _version()]],
                         column_names=["id", "project", "name", "agent", "status", "config", "created_at", "updated_at"],
@@ -192,6 +192,13 @@ async def claim(runner_id: str, agents: list[dict[str, Any]], host: str, project
     exp = await get_experiment_row(job["experiment_id"])
     config = json.loads(exp["config"]) if exp else {}
     variant = next((v for v in config.get("variants", []) if v["name"] == job["variant"]), {"name": job["variant"]})
+    if config.get("eval_run"):  # a dataset question: nothing recorded to replay, just the question and who asks it
+        from . import evals
+        return {
+            "job_id": job["id"], "experiment_id": job["experiment_id"], "agent": job["agent"], "variant": variant,
+            "repeat": job["repeat"], "tool_mode": "live_reads", "source": await evals.job_source(job["source_trace_id"]) or {},
+            "fixtures": [], "history": [], "thread_id": f"eval-{job['id']}",
+        }
     spans = await queries.get_trace(job["source_trace_id"])
     root = compare.agent_span(spans) or {}
     return {
@@ -270,7 +277,7 @@ async def detail(exp_id: str) -> dict[str, Any] | None:
 
 
 async def list_experiments(limit: int = 50, project: str | None = None) -> list[dict[str, Any]]:
-    where = "WHERE project = {project:String}" if project else ""
+    where = "WHERE JSONExtractString(config, 'eval_run') = ''" + (" AND project = {project:String}" if project else "")
     exps = await query(f"SELECT * FROM {EXPERIMENTS} FINAL {where} ORDER BY created_at DESC LIMIT {{limit:UInt32}}",
                        {"limit": limit, "project": project or ""})
     if not exps:
@@ -328,10 +335,12 @@ async def _variant_results(cfg: dict[str, Any], jobs: list[dict[str, Any]]) -> l
     return out
 
 
-async def cancel(exp_id: str) -> int:
+async def cancel(exp_id: str, *, running: bool = False) -> int:
+    """``running`` also gives up on jobs a runner holds — e.g. the app restarted in the middle of one."""
     n = 0
+    states = "('queued', 'running')" if running else "('queued')"
     async with _claim_lock:
-        for j in await _jobs("experiment_id = {id:String} AND status = 'queued'", {"id": exp_id}):
+        for j in await _jobs(f"experiment_id = {{id:String}} AND status IN {states}", {"id": exp_id}):
             await _write_job({**j, "status": "error", "error": "Cancelled", "finished_at": _now()})
             n += 1
     return n
@@ -362,7 +371,8 @@ async def recent_sources(project: str | None, root_name: str, limit: int = 20) -
 # ── answer quality (judge + people) ───────────────────────────────────────────
 async def unjudged(limit: int = 5, projects: list[str] | None = None) -> list[dict[str, Any]]:
     """Finished replays without a verdict — optionally only in these projects."""
-    where = "status = 'done' AND result_trace_id != '' AND judgement = ''"
+    where = ("status = 'done' AND result_trace_id != '' AND judgement = '' AND experiment_id NOT IN "
+             f"(SELECT id FROM {EXPERIMENTS} FINAL WHERE JSONExtractString(config, 'eval_run') != '')")  # evals grade their own
     if projects is not None:
         if not projects:
             return []

@@ -39,7 +39,7 @@ export function NewExperiment({ onClose, preselected = [], rootName, focusAgent 
     }
     // Freshest runner last so it wins — after an app reload the old runner lingers until it goes stale.
     const byAge = [...(runners.data ?? [])].sort((a, b) => b.seconds_ago - a.seconds_ago);
-    for (const r of byAge) for (const a of r.agents) seen.set(a.name, { ...a, ready: r.ready ?? true, connected: true });
+    for (const r of byAge) for (const a of r.agents) if (!a.name.includes("@")) seen.set(a.name, { ...a, ready: r.ready ?? true, connected: true });
     return [...seen.values()];
   }, [runners.data, blueprints.data]);
   const [agentName, setAgentName] = useState("");

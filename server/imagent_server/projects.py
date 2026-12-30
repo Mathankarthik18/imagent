@@ -62,11 +62,11 @@ DDL = [
 DDL += [f"ALTER TABLE {PROJECTS} ADD COLUMN IF NOT EXISTS {c} String DEFAULT ''"
         for c in ("rubric", "judge_key", "judge_model", "judge_base_url",
                   "github_repo", "github_token", "github_branch", "github_path",
-                  "github_login", "github_refresh", "github_expires", "engine", "overview", "preferences", "cost_budget")]
+                  "github_login", "github_refresh", "github_expires", "engine", "overview", "preferences", "cost_budget", "evals")]
 
 _COLS = ["id", "name", "description", "key_hash", "key_hint", "archived", "rubric",
          "judge_key", "judge_model", "judge_base_url", "github_repo", "github_token", "github_branch", "github_path",
-         "github_login", "github_refresh", "github_expires", "engine", "overview", "preferences", "cost_budget",
+         "github_login", "github_refresh", "github_expires", "engine", "overview", "preferences", "cost_budget", "evals",
          "created_at", "updated_at"]
 _cache: dict[str, Any] = {"at": 0.0, "by_hash": {}}
 CACHE_SECONDS = 10
@@ -146,7 +146,7 @@ async def create(name: str, description: str = "", project_id: str | None = None
            "archived": 0, "rubric": "", "judge_key": "", "judge_model": "", "judge_base_url": "",
            "github_repo": "", "github_token": "", "github_branch": "", "github_path": "",
            "github_login": "", "github_refresh": "", "github_expires": "", "engine": "", "overview": "", "preferences": "",
-           "cost_budget": "", "created_at": _now()}
+           "cost_budget": "", "evals": "", "created_at": _now()}
     await _write(row)
     return public(row) | {"key": raw}
 
@@ -156,7 +156,7 @@ async def update(project_id: str, *, name: str | None = None, description: str |
                  judge_model: str | None = None, judge_base_url: str | None = None,
                  github: dict[str, str | None] | None = None, engine_patch: dict[str, Any] | None = None,
                  overview: str | None = None, preferences: str | None = None,
-                 cost_budget_usd: float | None = None) -> dict[str, Any] | None:
+                 cost_budget_usd: float | None = None, evals_json: str | None = None) -> dict[str, Any] | None:
     p = await get(project_id)
     if not p:
         return None
@@ -180,6 +180,8 @@ async def update(project_id: str, *, name: str | None = None, description: str |
         p["overview"] = overview.strip()[:20000]
     if preferences is not None:  # JSON, from learning or edited in Settings
         p["preferences"] = preferences
+    if evals_json is not None:
+        p["evals"] = evals_json
     if cost_budget_usd is not None:  # 0 clears it
         p["cost_budget"] = f"{cost_budget_usd:.2f}" if cost_budget_usd > 0 else ""
     for k, v in (github or {}).items():  # github_repo / _token / _branch / _path; "" clears

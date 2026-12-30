@@ -17,7 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from opentelemetry.proto.collector.trace.v1.trace_service_pb2 import ExportTraceServiceResponse
 
-from . import agent_view, blueprints, checks, cost, fix_chat, compare, db, diagnose, engine, experiments, github, investigator, learning, rules, screener, judge, live, price_sync, projects, queries, stitch
+from . import agent_view, blueprints, checks, cost, fix_chat, compare, db, diagnose, engine, evals, experiments, github, investigator, learning, rules, screener, judge, live, price_sync, projects, queries, stitch
 from . import pricing
 from .config import settings
 from .ingest import decode_request, split_rows
@@ -39,6 +39,7 @@ async def lifespan(app: FastAPI):
     tasks.append(asyncio.create_task(live.reap_forever()))  # close runs that stopped reporting
     tasks.append(asyncio.create_task(judge.worker()))  # judges projects that have a key (theirs or the server's)
     tasks.append(asyncio.create_task(diagnose.worker()))  # groups failures into issues every few hours
+    tasks.append(asyncio.create_task(evals.worker()))  # scores chat answers and dataset runs
     tasks.append(asyncio.create_task(checks.verify_worker()))  # grades fix verifications when their replays finish
     tasks.append(asyncio.create_task(github.keep_fresh_forever()))  # renews GitHub App tokens before they expire
     yield
@@ -905,6 +906,155 @@ async def api_runner_claim(body: ClaimIn, project: IngestProject) -> Response:
 async def api_runner_complete(body: CompleteIn, project: IngestProject) -> dict:
     await experiments.complete(body.job_id, trace_id=body.trace_id, status=body.status, error=body.error, output=body.output)
     return {"ok": True}
+
+
+# ── Evals: chat answers against a checklist, and datasets run on app versions ──
+
+async def _evals(coro):
+    """Evals calls explain themselves with ValueError."""
+    try:
+        return await coro
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+class EvalSettingsIn(BaseModel):
+    enabled: bool | None = None
+    threshold: int | None = Field(None, ge=0, le=100)
+    monthly_cap_usd: float | None = Field(None, ge=0, le=100_000)
+    model: str | None = Field(None, max_length=200)
+    channels: list[str] | None = Field(None, max_length=20)
+    checklist: list[dict] | None = Field(None, max_length=20)
+
+
+class DatasetIn(BaseModel):
+    name: str | None = Field(None, max_length=120)
+    description: str | None = Field(None, max_length=1000)
+    identity: dict[str, str | None] | None = None
+    deleted: bool = False
+
+
+class EvalItemIn(BaseModel):
+    question: str = Field("", max_length=4000)
+    expected: list[str] | None = Field(None, max_length=10)
+    channel: str = Field("", max_length=40)
+    trace_id: str = Field("", max_length=64)
+
+
+class EvalItemPatch(BaseModel):
+    question: str | None = Field(None, max_length=4000)
+    expected: list[str] | None = Field(None, max_length=10)
+    deleted: bool = False
+
+
+class EvalRunIn(BaseModel):
+    agent: str = Field(max_length=200)
+    repeats: int = Field(1, ge=1, le=3)
+    note: str = Field("", max_length=200)
+
+
+@app.get("/api/evals/{project}/status", dependencies=read)
+async def api_evals_status(project: str) -> dict:
+    return await evals.status(project, await projects.get(project))
+
+
+@app.patch("/api/evals/{project}/settings", dependencies=read)
+async def api_evals_settings(project: str, body: EvalSettingsIn) -> dict:
+    p = await projects.get(project)
+    if not p:
+        raise HTTPException(status_code=404, detail="project not found")
+    try:
+        es = evals.clean(body.model_dump(exclude_none=True), evals.settings(p))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    await projects.update(project, evals_json=json.dumps(es))
+    return es
+
+
+@app.get("/api/evals/{project}/results", dependencies=read)
+async def api_evals_results(project: str, f: F, only: str = "", channel: str = "") -> dict:
+    return await evals.results(project, f.start, f.end, only=only, channel=channel)
+
+
+@app.post("/api/evals/{project}/recent", dependencies=read)
+async def api_evals_recent(project: str, limit: int = Query(20, ge=1, le=100)) -> dict:
+    """Score past chats that have no score yet."""
+    return {"started": await _evals(evals.evaluate_recent(project, limit))}
+
+
+@app.get("/api/evals/{project}/traces/{trace_id}", dependencies=read)
+async def api_eval_trace(project: str, trace_id: str) -> dict:
+    return {"result": await evals.for_trace(project, trace_id)}
+
+
+@app.post("/api/evals/{project}/traces/{trace_id}", dependencies=read)
+async def api_eval_trace_now(project: str, trace_id: str) -> dict:
+    return {"result": await _evals(evals.evaluate_trace(project, trace_id))}
+
+
+@app.get("/api/evals/{project}/identities", dependencies=read)
+async def api_evals_identities(project: str) -> list[dict]:
+    return await evals.identities(project)
+
+
+@app.get("/api/evals/{project}/versions", dependencies=read)
+async def api_evals_versions(project: str) -> list[dict]:
+    return evals.versions(project)
+
+
+@app.get("/api/evals/{project}/datasets", dependencies=read)
+async def api_datasets(project: str) -> list[dict]:
+    return await evals.list_datasets(project)
+
+
+@app.post("/api/evals/{project}/datasets", dependencies=read)
+async def api_dataset_create(project: str, body: DatasetIn) -> dict:
+    return await _evals(evals.save_dataset(project, name=body.name or "", description=body.description, identity=body.identity))
+
+
+@app.get("/api/evals/{project}/datasets/{did}", dependencies=read)
+async def api_dataset(project: str, did: str) -> dict:
+    d = await evals.dataset_detail(project, did)
+    if not d:
+        raise HTTPException(status_code=404, detail="dataset not found")
+    return d
+
+
+@app.patch("/api/evals/{project}/datasets/{did}", dependencies=read)
+async def api_dataset_edit(project: str, did: str, body: DatasetIn) -> dict:
+    return await _evals(evals.save_dataset(project, did=did, name=body.name, description=body.description, identity=body.identity,
+                                           deleted=body.deleted))
+
+
+@app.post("/api/evals/{project}/datasets/{did}/items", dependencies=read)
+async def api_dataset_item(project: str, did: str, body: EvalItemIn) -> dict:
+    return await _evals(evals.add_item(project, did, question=body.question, expected=body.expected, channel=body.channel,
+                                       trace_id=body.trace_id))
+
+
+@app.patch("/api/evals/{project}/items/{item_id}", dependencies=read)
+async def api_dataset_item_edit(project: str, item_id: str, body: EvalItemPatch) -> dict:
+    await _evals(evals.edit_item(project, item_id, question=body.question, expected=body.expected, deleted=body.deleted))
+    return {"ok": True}
+
+
+@app.post("/api/evals/{project}/datasets/{did}/runs", dependencies=read)
+async def api_dataset_run(project: str, did: str, body: EvalRunIn) -> dict:
+    """Ask one connected app version every question and score the answers."""
+    return await _evals(evals.start_run(project, did, body.agent, repeats=body.repeats, note=body.note))
+
+
+@app.get("/api/evals/{project}/runs/{run_id}", dependencies=read)
+async def api_eval_run(project: str, run_id: str) -> dict:
+    r = await evals.run_detail(project, run_id)
+    if not r:
+        raise HTTPException(status_code=404, detail="run not found")
+    return r
+
+
+@app.post("/api/evals/{project}/runs/{run_id}/cancel", dependencies=read)
+async def api_eval_run_cancel(project: str, run_id: str) -> dict:
+    return {"cancelled": await evals.cancel_run(project, run_id)}
 
 
 @app.get("/api/stats", dependencies=read)

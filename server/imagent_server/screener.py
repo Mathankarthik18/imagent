@@ -331,7 +331,7 @@ def parse_flags(text: str, run_ids: set[str], cats: list[str]) -> list[dict[str,
 
 
 async def month_spend(project: str) -> float:
-    rows = await query(f"SELECT sum(cost) AS c FROM {USAGE} WHERE project = {{p:String}} AND at >= toStartOfMonth(now())",
+    rows = await query(f"SELECT sum(cost) AS c FROM {USAGE} WHERE project = {{p:String}} AND stage != 'eval' AND at >= toStartOfMonth(now())",
                        {"p": project})
     return float(rows[0]["c"] or 0) if rows else 0.0
 

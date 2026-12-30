@@ -502,6 +502,29 @@ export interface DiagnosisResult {
   code_error: string; model: string; cost: number; at: string; trace_id?: string; fix_branch?: FixBranch;
   fix_from?: { message: string; at: string };
 }
+export type EvalMark = "pass" | "partial" | "fail" | "na";
+export interface EvalCheck { id: string; name: string; description: string; weight: number; critical: boolean; on: boolean }
+export interface EvalResult {
+  id: string; trace_id: string; run_id: string; item_id: string; status: "done" | "skipped" | "error"; channel: string; user_name: string;
+  question: string; answer: string; score: number; passed: boolean; summary: string; model: string; judge_cost: number; run_cost: number;
+  duration_ms: number; run_start: string; checks: { id: string; name: string; weight: number; critical: boolean; result: EvalMark; reason: string }[];
+}
+export interface EvalSettings { enabled: boolean; threshold: number; monthly_cap_usd: number; model: string; channels: string[]; checklist: EvalCheck[] }
+export interface EvalStatus { settings: EvalSettings; month_spend: number; judge_model: string; channels_7d: Record<string, number>; judging: number; problem: string }
+export interface EvalResults {
+  n: number; failed: number; score: number | null; rows: EvalResult[]; days: { day: string; n: number; failed: number; score: number }[];
+  checks: ({ id: string; name: string } & Record<EvalMark, number>)[];
+}
+export interface EvalRun {
+  id: string; dataset_id: string; agent: string; version: string; note: string; status: "running" | "done"; created_at: string; hash: string; model: string;
+  total: number; answered: number; graded: number; passed: number; score: number | null; run_cost: number; judge_cost: number; avg_ms: number | null;
+}
+export interface EvalRunDetail extends EvalRun { items: { id: string; question: string; expected: string[]; results: EvalResult[] }[] }
+export interface EvalItem { id: string; question: string; history: string; expected: string[]; channel: string; source_trace_id: string }
+export interface EvalIdentity { user_id: string; org_id: string; role: string; user_name: string; runs?: number }
+export interface EvalDatasetRow { id: string; name: string; description: string; items: number; runs: EvalRun[] }
+export interface EvalDatasetDetail { id: string; name: string; description: string; identity: Partial<EvalIdentity>; items: EvalItem[]; runs: EvalRun[] }
+export interface EvalVersion { agent: string; name: string; version: string; host: string; description: string; ready: boolean }
 export interface FixChatMessage {
   id: string; role: "user" | "assistant" | "error"; content: string; cost: number; at: string;
   fix: { explanation: string; changes: FixChange[] } | null;
