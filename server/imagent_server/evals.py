@@ -321,6 +321,25 @@ def grade(checks: list[dict[str, Any]], raw: list[Any], threshold: int, expected
     return {"score": score, "passed": score >= threshold and not critical, "critical": critical, "checks": out}
 
 
+_STR = r'"((?:[^"\\]|\\.)*)"'
+_MARK = re.compile(r'\{\s*"id"\s*:\s*' + _STR + r'\s*,\s*"result"\s*:\s*' + _STR + r'(?:\s*,\s*"reason"\s*:\s*' + _STR + ")?", re.S)
+_SUMMARY = re.compile(r'"summary"\s*:\s*' + _STR, re.S)
+
+
+def _reply(text: str) -> dict[str, Any]:
+    """The judge's marks. Small models slip on the punctuation between marks and summary; the marks are still there."""
+    said = _SUMMARY.findall(text)
+    plain = lambda v: re.sub(r"\\(.)", lambda m: " " if m[1] == "n" else m[1], v)  # noqa: E731
+    summary = {"summary": plain(said[-1]) if said else ""}
+    try:
+        return summary | diagnose._json(text, "checks")
+    except ValueError:
+        marks = {m[1]: {"id": m[1], "result": m[2], "reason": plain(m[3] or "")} for m in _MARK.finditer(text)}
+        if not marks:
+            raise
+        return {"checks": list(marks.values())} | summary
+
+
 async def score_run(spans: list[dict[str, Any]], cfg: dict[str, str], checks: list[dict[str, Any]], threshold: int, *,
                     expected: list[str] | None = None, channel: str = "", request: str = "", answer: str = "",
                     conversation: str = "") -> dict[str, Any]:
@@ -336,7 +355,7 @@ async def score_run(spans: list[dict[str, Any]], cfg: dict[str, str], checks: li
             {"role": "user", "content": context}]
     text, cost = await asyncio.to_thread(judge._call, msgs, cfg, max_tokens=5000, timeout=150, title="imagent evals")
     try:
-        out = diagnose._json(text, "checks")
+        out = _reply(text)
         g = grade(checks, out.get("checks") or [], threshold, bool(expected))
     except ValueError as exc:
         raise Unreadable(str(exc), cost) from exc

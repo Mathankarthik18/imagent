@@ -246,3 +246,13 @@ def test_a_run_says_which_question_what_it_does_and_how_long_is_left(monkeypatch
     jobs[:] = [job(1, "queued")]
     p = asyncio.run(evals._progress(run, set()))
     assert p["current"] is None and p["seconds_left"] is None and not p["connected"]
+
+
+def test_a_slip_in_the_judges_json_keeps_its_marks():
+    good = '{"checks": [{"id": "facts", "result": "pass", "reason": "says \\"yes\\" twice"}, {"id": "clear", "result": "fail", "reason": "long"}]'
+    for slip in ('}, "summary": "ok"}', '," "summary": "ok"}', ', "summary": "ok"'):      # an extra brace, a stray quote, cut off
+        out = evals._reply(good + slip)
+        assert [(c["id"], c["result"]) for c in out["checks"]] == [("facts", "pass"), ("clear", "fail")] and out["summary"] == "ok"
+        assert out["checks"][0]["reason"] == 'says "yes" twice'
+    with pytest.raises(ValueError):
+        evals._reply("I can't grade this.")
