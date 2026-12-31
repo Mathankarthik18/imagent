@@ -11,7 +11,7 @@ const what = (w: Work) => ({
 
 const Spin = () => <span className="block size-2.5 shrink-0 animate-spin rounded-full border-[1.5px] border-line-strong border-t-accent" />;
 // One width for every item, so a changing step name never makes the row jump.
-const item = "flex h-8 w-56 shrink-0 items-center gap-2 rounded-md border border-line px-2.5 text-[12px] leading-[14px] hover:border-line-strong hover:bg-hover";
+const item = "flex h-8 w-56 shrink-0 items-center gap-2 rounded-md border border-line px-2.5 text-[13px] leading-[14px] hover:border-line-strong hover:bg-hover";
 
 function Run({ r, now }: { r: RunningRun; now: number }) {
   return (
@@ -19,9 +19,9 @@ function Run({ r, now }: { r: RunningRun; now: number }) {
       {r.stalled ? <Icon.warning size={12} className="shrink-0 text-accent" /> : <Spin />}
       <span className="min-w-0 flex-1">
         <span className="block truncate text-ink">{r.name}</span>
-        <span className={`block truncate text-[11px] ${r.stalled ? "text-accent" : "text-ink-3"}`}>{r.stalled ? "gone quiet" : r.current.name}</span>
+        <span className={`block truncate text-[12px] ${r.stalled ? "text-accent" : "text-ink-3"}`}>{r.stalled ? "gone quiet" : r.current.name}</span>
       </span>
-      <span className="num shrink-0 text-[11px] text-ink-3">{elapsed(r.started, now)}</span>
+      <span className="num shrink-0 text-[12px] text-ink-3">{elapsed(r.started, now)}</span>
     </Link>
   );
 }
@@ -33,10 +33,10 @@ function Job({ w }: { w: Work }) {
       {w.active ? <Spin /> : <Icon.warning size={12} className="shrink-0 text-accent" />}
       <span className="min-w-0 flex-1">
         <span className="block truncate text-ink">{what(w)}</span>
-        {!w.active ? <span className="block truncate text-[11px] text-accent">waiting for your app</span>
+        {!w.active ? <span className="block truncate text-[12px] text-accent">waiting for your app</span>
           : total > 0 && <span className="mt-1 block h-1 overflow-hidden rounded-full bg-line-strong"><span className="block h-full bg-accent" style={{ width: `${(done / total) * 100}%` }} /></span>}
       </span>
-      {total > 0 && <span className="num shrink-0 text-[11px] text-ink-3">{done}/{total}</span>}
+      {total > 0 && <span className="num shrink-0 text-[12px] text-ink-3">{done}/{total}</span>}
     </Link>
   );
 }
@@ -53,7 +53,7 @@ export function Activity({ row = false }: { row?: boolean }) {
   const live = runs.filter((r) => !r.stalled).length;
   return (
     <div role="status" aria-label="Activity" className={row ? "flex shrink-0 items-center gap-2 border-b border-line px-4 py-2 md:hidden" : "hidden min-w-0 flex-1 items-center gap-2 md:flex"}>
-      <span className="inline-flex shrink-0 items-center gap-1.5 text-[12px] text-ink-3">
+      <span className="inline-flex shrink-0 items-center gap-1.5 text-[13px] text-ink-3">
         <span className={`size-1.5 rounded-full ${live ? "animate-pulse bg-accent" : "bg-ink-3/50"}`} />
         {idle ? "Nothing running" : <span className="num"><b className="font-semibold text-ink">{live}</b> live</span>}
       </span>

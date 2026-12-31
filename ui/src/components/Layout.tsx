@@ -81,7 +81,7 @@ export function Layout() {
           {inProject && NAV.map((n) => (
             <NavLink key={n.to} to={pp(n.to)} end={n.to === "/"} title={collapsed ? `${n.label}  (g ${n.key})` : undefined}
               className={({ isActive }) =>
-                `group flex h-8 items-center gap-2.5 rounded-md text-[13px] ${collapsed ? "justify-center" : "pl-1.5 pr-2.5"} ${isActive ? "bg-accent-soft font-medium text-accent" : "text-ink-2 hover:bg-hover hover:text-ink"}`}>
+                `group flex h-8 items-center gap-2.5 rounded-md text-[14px] ${collapsed ? "justify-center" : "pl-1.5 pr-2.5"} ${isActive ? "bg-subtle font-medium text-ink" : "text-ink-2 hover:bg-hover hover:text-ink"}`}>
               {({ isActive }) => (
                 <>
                   {/* Active page: the icon as a brand tile — light glyph on ink, the node lit in ember (like the feature icons). */}
@@ -92,7 +92,7 @@ export function Layout() {
                   </span>
                   {!collapsed && <>
                     {n.label}
-                    <span className="ml-auto hidden font-mono text-[10.5px] text-ink-3 group-hover:inline">g {n.key}</span>
+                    <span className="ml-auto hidden font-mono text-[12px] text-ink-3 group-hover:inline">g {n.key}</span>
                   </>}
                 </>
               )}
@@ -125,7 +125,7 @@ export function Layout() {
           <nav className="flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:hidden">
             {inProject && NAV.map((n) => (
               <NavLink key={n.to} to={pp(n.to)} end={n.to === "/"}
-                className={({ isActive }) => `rounded px-2 py-1 ${isActive ? "font-medium text-accent" : "text-ink-3"}`}>{n.label}</NavLink>
+                className={({ isActive }) => `rounded px-2 py-1 ${isActive ? "font-medium text-ink" : "text-ink-3"}`}>{n.label}</NavLink>
             ))}
           </nav>
           {inProject && <Activity />}
@@ -137,7 +137,7 @@ export function Layout() {
             </button>
             <button role="switch" aria-checked={autoRefresh} disabled={range.kind === "custom"} onClick={() => setAutoRefresh(!autoRefresh)}
               title={range.kind === "custom" ? "Live updates need a relative range" : "Refresh every 15 s"}
-              className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[12.5px] disabled:opacity-40 max-sm:hidden ${autoRefresh ? "border-accent/40 text-accent" : "border-line text-ink-2 hover:border-line-strong"}`}>
+              className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[13.5px] disabled:opacity-40 max-sm:hidden ${autoRefresh ? "border-accent/40 text-accent" : "border-line text-ink-2 hover:border-line-strong"}`}>
               <span className={`size-1.5 rounded-full ${autoRefresh ? "animate-pulse bg-accent" : "bg-ink-3/60"}`} />
               Live
             </button>
@@ -145,7 +145,7 @@ export function Layout() {
         </header>
         {inProject && <Activity row />}
         {outdated && (
-          <div role="status" className="flex shrink-0 items-center gap-3 border-b border-line bg-accent-soft px-4 py-2 text-[12.5px] text-ink md:px-6">
+          <div role="status" className="flex shrink-0 items-center gap-3 border-b border-line bg-accent-soft px-4 py-2 text-[13.5px] text-ink md:px-6">
             imagent was updated. This tab still shows the old version.
             <button onClick={() => window.location.reload()} className="h-7 rounded-md bg-ink px-3 font-medium text-bg">Reload</button>
           </div>
@@ -165,13 +165,13 @@ export function Layout() {
 function LastData() {
   const latest = useLatest();
   if (latest.isError) {
-    return <span className="hidden items-center gap-1.5 text-[12px] text-critical sm:inline-flex"><span className="size-1.5 rounded-full bg-critical" />server unreachable</span>;
+    return <span className="hidden items-center gap-1.5 text-[13px] text-critical sm:inline-flex"><span className="size-1.5 rounded-full bg-critical" />server unreachable</span>;
   }
   const last = latest.data?.last_seen;
   if (!last) return null;
   const fresh = Date.now() - parseTime(last).getTime() < 5 * 60_000;
   return (
-    <span className="hidden items-center gap-1.5 text-[12px] text-ink-3 xl:inline-flex" title={parseTime(last).toLocaleString()}>
+    <span className="hidden items-center gap-1.5 text-[13px] text-ink-3 xl:inline-flex" title={parseTime(last).toLocaleString()}>
       <span className={`size-1.5 rounded-full ${fresh ? "bg-good" : "bg-ink-3/60"}`} />
       last trace {timeAgo(last)}
     </span>
@@ -184,7 +184,7 @@ function KeyDialog({ onClose }: { onClose: () => void }) {
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/20 p-4 dark:bg-black/50" onClick={onClose}>
       <div className="w-full max-w-sm rounded-xl border border-line bg-bg p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
         <h2 className="font-semibold">Read access key</h2>
-        <p className="mt-1 text-ink-3">Only needed when the server sets <code className="font-mono text-[12px]">IMAGENT_READ_KEY</code>. Kept in this browser.</p>
+        <p className="mt-1 text-ink-3">Only needed when the server sets <code className="font-mono text-[13px]">IMAGENT_READ_KEY</code>. Kept in this browser.</p>
         <input className={`${controlCls} mt-3 h-8 w-full`} type="password" value={value} onChange={(e) => setValue(e.target.value)} autoFocus />
         <div className="mt-4 flex justify-end gap-2">
           <button className="h-7 rounded-md px-3 text-ink-2 hover:bg-subtle" onClick={onClose}>Cancel</button>
@@ -212,7 +212,7 @@ function ProjectSwitcher({ collapsed = false }: { collapsed?: boolean }) {
     return (
       <div className="px-2 pb-1">
         <Link to="/" title={collapsed ? "Projects" : undefined}
-          className={`flex h-8 items-center gap-2.5 rounded-md bg-subtle text-[13px] font-medium text-ink ${collapsed ? "justify-center" : "px-2.5"}`}>
+          className={`flex h-8 items-center gap-2.5 rounded-md bg-subtle text-[14px] font-medium text-ink ${collapsed ? "justify-center" : "px-2.5"}`}>
           <Icon.projects size={15} />{!collapsed && " Projects"}
         </Link>
       </div>
@@ -223,19 +223,19 @@ function ProjectSwitcher({ collapsed = false }: { collapsed?: boolean }) {
       {collapsed ? (
         <button onClick={(e) => { e.stopPropagation(); setOpen((o) => !o); }} title={`${current?.name ?? project} — switch project`}
           className="grid h-10 w-full place-items-center rounded-lg border border-line bg-bg hover:border-line-strong">
-          <span className="grid size-6 place-items-center rounded-md bg-subtle text-[11.5px] font-semibold text-ink-2">
+          <span className="grid size-6 place-items-center rounded-md bg-subtle text-[12.5px] font-semibold text-ink-2">
             {(current?.name ?? project).slice(0, 1).toUpperCase()}
           </span>
         </button>
       ) : (
       <button onClick={(e) => { e.stopPropagation(); setOpen((o) => !o); }}
         className="flex h-10 w-full items-center gap-2.5 rounded-lg border border-line bg-bg px-2.5 text-left hover:border-line-strong">
-        <span className="grid size-6 shrink-0 place-items-center rounded-md bg-subtle text-[11.5px] font-semibold text-ink-2">
+        <span className="grid size-6 shrink-0 place-items-center rounded-md bg-subtle text-[12.5px] font-semibold text-ink-2">
           {(current?.name ?? project).slice(0, 1).toUpperCase()}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[12.5px] font-medium text-ink">{current?.name ?? project}</span>
-          <span className="block truncate text-[10.5px] text-ink-3">Project</span>
+          <span className="block truncate text-[13.5px] font-medium text-ink">{current?.name ?? project}</span>
+          <span className="block truncate text-[12px] text-ink-3">Project</span>
         </span>
         <Icon.chevronDown size={13} className="shrink-0 text-ink-3" />
       </button>
@@ -244,13 +244,13 @@ function ProjectSwitcher({ collapsed = false }: { collapsed?: boolean }) {
         <div className={`absolute top-11 z-30 ${collapsed ? "left-2 w-56" : "inset-x-2"} overflow-hidden rounded-lg border border-line bg-bg py-1 shadow-[0_12px_32px_-8px_rgb(0_0_0/0.3)]`}>
           {(list.data?.projects ?? []).map((p) => (
             <button key={p.id} onClick={() => navigate(pp("/", p.id))}
-              className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-[12.5px] hover:bg-hover ${p.id === project ? "bg-accent-soft font-medium text-accent" : "text-ink-2"}`}>
+              className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-[13.5px] hover:bg-hover ${p.id === project ? "bg-subtle font-medium text-ink" : "text-ink-2"}`}>
               <span className="truncate">{p.name}</span>
               {p.id === project && <Icon.check size={12} className="ml-auto shrink-0" />}
             </button>
           ))}
           <div className="my-1 border-t border-line" />
-          <button onClick={() => navigate("/")} className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[12.5px] text-ink-2 hover:bg-hover">
+          <button onClick={() => navigate("/")} className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-[13.5px] text-ink-2 hover:bg-hover">
             All projects
           </button>
         </div>

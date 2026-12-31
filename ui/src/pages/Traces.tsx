@@ -115,14 +115,14 @@ export function Traces() {
         {(facets.data?.tags.length ?? 0) > 0 && <Select value={filters.tag} onChange={(v) => set({ tag: v })} options={facets.data?.tags ?? []} placeholder="Tag" />}
         {filters.thread_id && (
           <button onClick={() => set({ thread_id: "" })}
-            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-line-strong px-2 text-[12.5px] text-ink">
+            className="inline-flex h-7 items-center gap-1.5 rounded-md border border-line-strong px-2 text-[13.5px] text-ink">
             {filters.thread_id === NO_THREAD ? "Without a thread" : `Thread ${filters.thread_id.slice(0, 12)}`}
             <Icon.close size={12} className="text-ink-3" />
           </button>
         )}
-        {filtered && <button className="text-[12.5px] text-ink-3 hover:text-ink" onClick={clearFilters}>Clear</button>}
+        {filtered && <button className="text-[13.5px] text-ink-3 hover:text-ink" onClick={clearFilters}>Clear</button>}
         {view === "list" && items.length > 0 && (
-          <span className="ml-auto hidden text-[11.5px] text-ink-3 lg:inline"><kbd>j</kbd> <kbd>k</kbd> move · <kbd>↵</kbd> open</span>
+          <span className="ml-auto hidden text-[12.5px] text-ink-3 lg:inline"><kbd>j</kbd> <kbd>k</kbd> move · <kbd>↵</kbd> open</span>
         )}
       </div>
 
@@ -144,14 +144,14 @@ export function Traces() {
 
       {picked.length > 0 && view === "list" && (
         <div className="fixed bottom-5 left-1/2 z-20 flex -translate-x-1/2 items-center gap-3 rounded-xl border border-line bg-bg px-4 py-2.5 shadow-[0_12px_32px_-8px_rgb(0_0_0/0.25)]">
-          <span className="text-[12.5px] text-ink-2">{picked.length} selected</span>
+          <span className="text-[13.5px] text-ink-2">{picked.length} selected</span>
           <button disabled={picked.length !== 2} title={picked.length !== 2 ? "Select exactly two runs" : undefined}
             onClick={() => navigate(pp(`/compare?a=${picked[0].trace_id}&b=${picked[1].trace_id}`))}
-            className="h-7 rounded-md border border-line px-2.5 text-[12.5px] font-medium hover:border-line-strong disabled:opacity-40">Compare</button>
+            className="h-7 rounded-md border border-line px-2.5 text-[13.5px] font-medium hover:border-line-strong disabled:opacity-40">Compare</button>
           <button disabled={!sameRoot} title={!sameRoot ? "Pick runs of the same agent" : undefined}
             onClick={() => navigate(pp(`/experiments/new?root=${encodeURIComponent(picked[0].name)}&sources=${picked.map((t) => t.trace_id).join(",")}`))}
-            className="h-7 rounded-md bg-ink px-2.5 text-[12.5px] font-medium text-bg disabled:opacity-40">Replay with another model</button>
-          <button onClick={() => setSelected(new Map())} className="text-[12.5px] text-ink-3 hover:text-ink">Clear</button>
+            className="h-7 rounded-md bg-ink px-2.5 text-[13.5px] font-medium text-bg disabled:opacity-40">Replay with another model</button>
+          <button onClick={() => setSelected(new Map())} className="text-[13.5px] text-ink-3 hover:text-ink">Clear</button>
         </div>
       )}
       {peekThread && !peek && (

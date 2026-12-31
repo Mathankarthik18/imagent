@@ -14,7 +14,7 @@ export function EmptyWindow({ what, filtered, onClear }: { what: string; filtere
   }
   if (!last) {
     return <Empty title="Nothing recorded yet"
-      hint={<>Point an app at this server — <code className="font-mono text-[12px]">hm.init(service="my-app", endpoint="http://localhost:8300")</code>. LangChain and LangGraph runs are traced automatically.</>} />;
+      hint={<>Point an app at this server — <code className="font-mono text-[13px]">hm.init(service="my-app", endpoint="http://localhost:8300")</code>. LangChain and LangGraph runs are traced automatically.</>} />;
   }
   const lastT = parseTime(last).getTime();
   const before = lastT < new Date(win.start).getTime();

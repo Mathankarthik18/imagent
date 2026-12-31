@@ -119,7 +119,7 @@ export function Tile({ role, size = 32 }: { role: Role; size?: number }) {
 
 export function FlowLegend() {
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-line bg-bg/90 px-2 py-1 text-[11px] text-ink-3 backdrop-blur">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-line bg-bg/90 px-2 py-1 text-[12px] text-ink-3 backdrop-blur">
       {(["main", "sub", "llm", "tool"] as Role[]).map((r) => (
         <span key={r} className="inline-flex items-center gap-1.5"><Tile role={r} size={16} /> {TILE[r].label}</span>
       ))}
@@ -147,10 +147,10 @@ function StepNode({ data }: NodeProps<Node<StepNodeData>>) {
       <Tile role={role} />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
-          <span className="truncate text-[12.5px] font-medium text-ink">{title}</span>
+          <span className="truncate text-[13.5px] font-medium text-ink">{title}</span>
           {failed && <Icon.x size={13} className="shrink-0 text-critical" />}
         </div>
-        <div className="num mt-0.5 flex items-center gap-1 truncate text-[11px] text-ink-3">
+        <div className="num mt-0.5 flex items-center gap-1 truncate text-[12px] text-ink-3">
           {running ? <span className="text-accent">running {elapsed(s.start_time, now)}</span> : (
             <span className="truncate">
               {agentish && <>{TILE[role].label} · </>}
@@ -194,14 +194,14 @@ function GroupNode({ data }: NodeProps<Node<GroupNodeData>>) {
         <Tile role="sub" size={28} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <span className="truncate text-[12.5px] font-medium text-ink">{name}</span>
+            <span className="truncate text-[13.5px] font-medium text-ink">{name}</span>
             {failed && <Icon.x size={13} className="shrink-0 text-critical" />}
           </div>
-          <div className="num truncate text-[11px] text-ink-3">
+          <div className="num truncate text-[12px] text-ink-3">
             Sub-agent{c && <> · {c.llm} LLM · {c.tools} tools</>}{step.kind === "tool" && <> · via {s.name}</>}
           </div>
         </div>
-        <span className="num shrink-0 text-[11.5px] text-ink-3">
+        <span className="num shrink-0 text-[12.5px] text-ink-3">
           {running ? <span className="text-accent">{elapsed(s.start_time, now)}</span> : fmtDuration(s.duration_ms)}
         </span>
         <button onClick={(e) => { e.stopPropagation(); onToggle(); }} title="Collapse to one node"
@@ -437,25 +437,25 @@ export function FlowView({ spans, selectedId, onSelect, player }: {
 
   return (
     <div ref={box} className="relative h-full w-full">
-      <div className="absolute left-3 top-3 z-10 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-1 rounded-md border border-line bg-bg/90 px-2 py-1 text-[12px] backdrop-blur">
+      <div className="absolute left-3 top-3 z-10 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-1 rounded-md border border-line bg-bg/90 px-2 py-1 text-[13px] backdrop-blur">
         {crumbs.map((c, i) => (
           <span key={c.key} className="inline-flex items-center gap-1">
             {i > 0 && <Icon.chevronRight size={11} className="text-ink-3" />}
             <button onClick={() => setPath(path.slice(0, c.depth))} disabled={i === crumbs.length - 1}
-              className={i === crumbs.length - 1 ? "font-medium text-accent" : "text-ink-3 hover:text-ink"}>{c.label}</button>
+              className={i === crumbs.length - 1 ? "font-medium text-ink" : "text-ink-3 hover:text-ink"}>{c.label}</button>
           </span>
         ))}
       </div>
       <div className="absolute bottom-3 left-14 right-[13.5rem] z-10 flex flex-wrap items-end gap-2 max-sm:hidden">
         {hasMoved && (
-          <button onClick={resetLayout} className="rounded-md border border-line bg-bg/90 px-2 py-1 text-[11.5px] text-ink-2 backdrop-blur hover:text-ink">
+          <button onClick={resetLayout} className="rounded-md border border-line bg-bg/90 px-2 py-1 text-[12.5px] text-ink-2 backdrop-blur hover:text-ink">
             Reset layout
           </button>
         )}
-        <div className="inline-flex h-[26px] items-center rounded-md border border-line bg-bg/90 p-0.5 text-[11.5px] backdrop-blur" role="tablist" aria-label="Layout direction">
+        <div className="inline-flex h-[26px] items-center rounded-md border border-line bg-bg/90 p-0.5 text-[12.5px] backdrop-blur" role="tablist" aria-label="Layout direction">
           {(["TB", "LR"] as const).map((d) => (
             <button key={d} onClick={() => setDir(d)} aria-selected={dir === d} title={d === "TB" ? "Top to bottom" : "Left to right"}
-              className={`h-5 rounded px-1.5 ${dir === d ? "bg-accent-soft font-medium text-accent" : "text-ink-3 hover:text-ink"}`}>
+              className={`h-5 rounded px-1.5 ${dir === d ? "bg-subtle font-medium text-ink" : "text-ink-3 hover:text-ink"}`}>
               {d === "TB" ? "↓ Vertical" : "→ Horizontal"}
             </button>
           ))}

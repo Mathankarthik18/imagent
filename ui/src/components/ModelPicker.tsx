@@ -30,7 +30,7 @@ export function ModelPicker({ value, onChange, options, placeholder = "Search or
   return (
     <div ref={box} className={`relative ${className}`}
       onBlur={(e) => { if (!box.current?.contains(e.relatedTarget as Node)) setOpen(false); }}>
-      <input autoFocus={autoFocus} className={`${controlCls} h-8 w-full font-mono text-[12.5px]`} value={value} placeholder={placeholder}
+      <input autoFocus={autoFocus} className={`${controlCls} h-8 w-full font-mono text-[13.5px]`} value={value} placeholder={placeholder}
         role="combobox" aria-expanded={open} aria-autocomplete="list"
         onFocus={() => setOpen(true)}
         onChange={(e) => { onChange(e.target.value); setOpen(true); setActive(0); }}
@@ -45,15 +45,15 @@ export function ModelPicker({ value, onChange, options, placeholder = "Search or
           {results.map((o, i) => (
             <div key={`${o.group}:${o.id}`}>
               {(i === 0 || results[i - 1].group !== o.group) && (
-                <div className="px-3 pb-0.5 pt-1.5 text-[10.5px] font-semibold uppercase tracking-[0.05em] text-ink-3">
+                <div className="px-3 pb-0.5 pt-1.5 text-[12px] font-semibold uppercase tracking-[0.05em] text-ink-3">
                   {o.group === "used" ? "Used in this project" : "All models"}
                 </div>
               )}
               <button type="button" role="option" aria-selected={i === active} tabIndex={-1}
                 onMouseEnter={() => setActive(i)} onMouseDown={(e) => e.preventDefault()} onClick={() => choose(o.id)}
-                className={`flex w-full items-center gap-3 px-3 py-1 text-left ${i === active ? "bg-accent-soft" : ""}`}>
-                <span className="truncate font-mono text-[12px] text-ink">{o.id}</span>
-                {o.note && <span className="num ml-auto shrink-0 text-[11px] text-ink-3">{o.note}</span>}
+                className={`flex w-full items-center gap-3 px-3 py-1 text-left ${i === active ? "bg-subtle" : ""}`}>
+                <span className="truncate font-mono text-[13px] text-ink">{o.id}</span>
+                {o.note && <span className="num ml-auto shrink-0 text-[12px] text-ink-3">{o.note}</span>}
               </button>
             </div>
           ))}

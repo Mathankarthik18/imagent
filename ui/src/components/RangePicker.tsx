@@ -36,7 +36,7 @@ export function RangePicker() {
   return (
     <div ref={ref} className="relative">
       <button onClick={() => setOpen((o) => !o)}
-        className="inline-flex h-7 items-center gap-1.5 rounded-md border border-line px-2 text-[12.5px] text-ink-2 hover:border-line-strong hover:text-ink">
+        className="inline-flex h-7 items-center gap-1.5 rounded-md border border-line px-2 text-[13.5px] text-ink-2 hover:border-line-strong hover:text-ink">
         <Icon.clock size={13} />
         <span className="max-w-64 truncate">{rangeLabel}</span>
         <Icon.chevronDown size={13} className="text-ink-3" />
@@ -47,20 +47,20 @@ export function RangePicker() {
             const active = range.kind === "preset" && range.id === r.id;
             return (
               <button key={r.id} onClick={() => { setRange({ kind: "preset", id: r.id }); setOpen(false); }}
-                className={`flex h-8 w-full items-center justify-between rounded-md px-2.5 text-left ${active ? "bg-accent-soft text-accent" : "text-ink-2 hover:bg-hover hover:text-ink"}`}>
+                className={`flex h-8 w-full items-center justify-between rounded-md px-2.5 text-left ${active ? "bg-subtle font-medium text-ink" : "text-ink-2 hover:bg-hover hover:text-ink"}`}>
                 {r.label}
-                <span className="font-mono text-[11px] text-ink-3">{r.short}</span>
+                <span className="font-mono text-[12px] text-ink-3">{r.short}</span>
               </button>
             );
           })}
           <div className="my-1 border-t border-line" />
           <div className="space-y-1.5 px-2.5 py-2">
-            <div className="text-[11.5px] text-ink-3">Custom range</div>
+            <div className="text-[12.5px] text-ink-3">Custom range</div>
             <input type="datetime-local" value={from} onChange={(e) => setFrom(e.target.value)} className={`${controlCls} w-full`} aria-label="From" />
             <input type="datetime-local" value={to} onChange={(e) => setTo(e.target.value)} className={`${controlCls} w-full`} aria-label="To" />
             <button disabled={!valid}
               onClick={() => { setRange({ kind: "custom", start: new Date(from).toISOString(), end: new Date(to).toISOString() }); setOpen(false); }}
-              className="h-7 w-full rounded-md bg-ink text-[12.5px] font-medium text-bg disabled:opacity-40">
+              className="h-7 w-full rounded-md bg-ink text-[13.5px] font-medium text-bg disabled:opacity-40">
               Apply
             </button>
           </div>

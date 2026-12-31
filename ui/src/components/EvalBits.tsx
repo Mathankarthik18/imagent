@@ -12,7 +12,7 @@ export function ScoreBadge({ r }: { r: EvalResult }) {
   if (r.status !== "done") return <span className="text-ink-3">{r.status === "skipped" ? "skipped" : "not scored"}</span>;
   return (
     <span className={`num inline-flex items-center gap-1.5 whitespace-nowrap font-medium ${r.passed ? "text-good" : "text-critical"}`}>
-      {Math.round(r.score)}{!r.passed && <span className="rounded bg-critical/10 px-1.5 py-px text-[11px]">Failed</span>}
+      {Math.round(r.score)}{!r.passed && <span className="rounded bg-critical/10 px-1.5 py-px text-[12px]">Failed</span>}
     </span>
   );
 }

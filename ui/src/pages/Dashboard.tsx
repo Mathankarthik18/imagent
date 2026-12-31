@@ -68,12 +68,12 @@ export function Dashboard() {
         <div role="tablist" className="flex gap-6 border-b border-line">
           {TABS.map((t) => (
             <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => pick(t.id)}
-              className={`-mb-px border-b-2 pb-2.5 pt-1 text-[13.5px] ${tab === t.id ? "border-accent font-semibold text-accent" : "border-transparent text-ink-3 hover:text-ink-2"}`}>
+              className={`-mb-px border-b-2 pb-2.5 pt-1 text-[14.5px] ${tab === t.id ? "border-accent font-semibold text-ink" : "border-transparent text-ink-3 hover:text-ink-2"}`}>
               {t.label}
             </button>
           ))}
         </div>
-        <p className="mt-2.5 text-[12.5px] text-ink-3">{current.question}</p>
+        <p className="mt-2.5 text-[13.5px] text-ink-3">{current.question}</p>
       </div>
 
       {tab === "health" && (
@@ -111,9 +111,9 @@ export function Dashboard() {
                     <li key={i} onClick={() => navigate(pp(`/traces/${e.sample_trace_id}`))} className="cursor-pointer border-b border-line/70 py-2.5 hover:bg-hover">
                       <div className="flex items-baseline justify-between gap-3">
                         <span className="truncate font-medium">{e.name}</span>
-                        <span className="num shrink-0 text-[12px] text-ink-3">{e.count}× · <Time value={e.last_seen} /></span>
+                        <span className="num shrink-0 text-[13px] text-ink-3">{e.count}× · <Time value={e.last_seen} /></span>
                       </div>
-                      <p className="mt-0.5 truncate font-mono text-[12px] text-critical">{e.message || "no message"}</p>
+                      <p className="mt-0.5 truncate font-mono text-[13px] text-critical">{e.message || "no message"}</p>
                     </li>
                   ))}
                 </ul>
@@ -123,7 +123,7 @@ export function Dashboard() {
           <Section title="Tools · failures and speed">
             <Table head={["Tool", "Calls", "Failure rate", "Avg", "p95"]}
               rows={[...by_tool].sort((a, b) => b.errors - a.errors || b.p95_ms - a.p95_ms).map((t) => [
-                <span className="font-mono text-[12px]" key="t">{t.name}</span>, fmtNum(t.calls),
+                <span className="font-mono text-[13px]" key="t">{t.name}</span>, fmtNum(t.calls),
                 <span key="r" className={t.errors ? "text-critical" : ""}>{fmtPct(t.calls ? t.errors / t.calls : 0)}</span>,
                 fmtDuration(t.avg_ms), fmtDuration(t.p95_ms),
               ])} />
@@ -185,7 +185,7 @@ export function Dashboard() {
           <Section title="Models">
             <Table head={["Model", "Calls", "In / out", "Cache", "p95", "Failed", "Cost"]}
               rows={by_model.map((m) => [
-                <span className="font-mono text-[12px]" key="m">{m.model || "unknown"}</span>, fmtNum(m.calls),
+                <span className="font-mono text-[13px]" key="m">{m.model || "unknown"}</span>, fmtNum(m.calls),
                 `${fmtNum(m.input_tokens)} / ${fmtNum(m.output_tokens)}`, fmtPct(m.input_tokens ? m.cache_read_tokens / m.input_tokens : 0),
                 fmtDuration(m.p95_ms), <Fail n={m.errors} key="e" />, <span className="text-ink" key="c">{fmtCost(m.cost_usd)}</span>,
               ])} />
@@ -198,21 +198,21 @@ export function Dashboard() {
 
 /** Top cost shares as labelled bars (top 6, rest folded into "other"). */
 function ShareBars({ rows, total }: { rows: { label: string; kind: string; cost: number }[]; total: number }) {
-  if (!rows.length) return <p className="text-[12.5px] text-ink-3">No cost recorded.</p>;
+  if (!rows.length) return <p className="text-[13.5px] text-ink-3">No cost recorded.</p>;
   const sorted = [...rows].sort((a, b) => b.cost - a.cost);
   const top = sorted.slice(0, 6);
   const rest = sorted.slice(6).reduce((a, r) => a + r.cost, 0);
   const all = rest > 0 ? [...top, { label: "other", kind: top[0].kind, cost: rest }] : top;
   return (
     <div>
-      <div className="mb-1.5 text-[11px] font-medium uppercase tracking-[0.06em] text-ink-3">By {top[0].kind}</div>
+      <div className="mb-1.5 text-[12px] font-medium uppercase tracking-[0.06em] text-ink-3">By {top[0].kind}</div>
       <ul className="space-y-1.5">
         {all.map((r, i) => (
-          <li key={`${r.label}-${i}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 text-[12.5px]">
+          <li key={`${r.label}-${i}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 text-[13.5px]">
             <div className="min-w-0">
               <div className="flex items-baseline gap-2">
-                <span className="truncate font-mono text-[12px] text-ink-2">{r.label}</span>
-                <span className="ml-auto shrink-0 text-[11.5px] text-ink-3">{fmtPct(total ? r.cost / total : 0)}</span>
+                <span className="truncate font-mono text-[13px] text-ink-2">{r.label}</span>
+                <span className="ml-auto shrink-0 text-[12.5px] text-ink-3">{fmtPct(total ? r.cost / total : 0)}</span>
               </div>
               <div className="mt-0.5 h-1.5 rounded-full bg-subtle"><div className="h-full rounded-full bg-[var(--series-1)]" style={{ width: `${total ? (r.cost / total) * 100 : 0}%` }} /></div>
             </div>
@@ -225,7 +225,7 @@ function ShareBars({ rows, total }: { rows: { label: string; kind: string; cost:
 }
 
 const chartMargin = { top: 6, right: 4, bottom: 0, left: 0 };
-const axis = { tick: { fill: "var(--text-3)", fontSize: 11 }, tickLine: false, axisLine: { stroke: "var(--border)" } } as const;
+const axis = { tick: { fill: "var(--text-3)", fontSize: 12 }, tickLine: false, axisLine: { stroke: "var(--border)" } } as const;
 
 function Grid() {
   return <CartesianGrid stroke="var(--grid)" vertical={false} />;
@@ -234,7 +234,7 @@ function Grid() {
 function Chart({ title, legend, children }: { title: string; legend?: [string, string][]; children: ReactNode }) {
   return (
     <Section title={title} actions={legend && (
-      <div className="flex gap-3 text-[11.5px] text-ink-3">
+      <div className="flex gap-3 text-[12.5px] text-ink-3">
         {legend.map(([l, c]) => <span key={l} className="inline-flex items-center gap-1.5"><span className="h-0.5 w-3 rounded" style={{ background: c }} />{l}</span>)}
       </div>
     )}>
@@ -248,7 +248,7 @@ function Tip({ active, label, payload, format }: {
 }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-md border border-line bg-bg px-3 py-2 text-[12px] shadow-lg">
+    <div className="rounded-md border border-line bg-bg px-3 py-2 text-[13px] shadow-lg">
       <div className="mb-1 text-ink-3">{label}</div>
       {payload.map((p) => (
         <div key={p.name} className="flex items-center gap-2">
@@ -302,7 +302,7 @@ function People({ stats, onPick }: { stats: Stats; onPick: (user: string) => voi
   const spark = (user: string) => times.map((t) => byUser.get(user)?.get(t) ?? 0);
   const ordered = [...people, ...(auto ? [auto] : [])];
   return (
-    <Section title="People" actions={<span className="text-[12px] text-ink-3">who the runs were for</span>}>
+    <Section title="People" actions={<span className="text-[13px] text-ink-3">who the runs were for</span>}>
       <div className="mb-4 grid gap-4 sm:grid-cols-2">
         <Split label="Runs" people={share("runs")} detail={`${fmtNum(people.reduce((a, r) => a + r.runs, 0))} asked by people · ${fmtNum(auto?.runs ?? 0)} automatic`} />
         <Split label="Cost" people={share("cost_usd")} detail={`${fmtCost(people.reduce((a, r) => a + r.cost_usd, 0))} people · ${fmtCost(auto?.cost_usd ?? 0)} automatic`} />
@@ -325,7 +325,7 @@ function People({ stats, onPick }: { stats: Stats; onPick: (user: string) => voi
 function Split({ label, people, detail }: { label: string; people: number; detail: string }) {
   return (
     <div className="rounded-lg border border-line px-4 py-3">
-      <div className="mb-2 flex items-baseline justify-between gap-3 text-[12.5px]">
+      <div className="mb-2 flex items-baseline justify-between gap-3 text-[13.5px]">
         <span className="font-medium text-ink">{label}</span>
         <span className="text-ink-3"><b className="font-medium text-ink">{fmtPct(people)}</b> people · {fmtPct(1 - people)} automatic</span>
       </div>
@@ -333,7 +333,7 @@ function Split({ label, people, detail }: { label: string; people: number; detai
         <div className="bg-[var(--series-1)]" style={{ width: `${people * 100}%` }} />
         <div className="bg-ink-3/30" style={{ width: `${(1 - people) * 100}%` }} />
       </div>
-      <div className="mt-1.5 text-[11.5px] text-ink-3">{detail}</div>
+      <div className="mt-1.5 text-[12.5px] text-ink-3">{detail}</div>
     </div>
   );
 }
@@ -394,16 +394,16 @@ function CostWindow() {
   return (
     <Section title={`Cost by time of day · ${span}`} actions={
       <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 text-[12px] text-ink-3">From
+        <span className="inline-flex items-center gap-1.5 text-[13px] text-ink-3">From
           <TimePick value={from} onChange={(v) => { setFrom(v); keep("imagent.costWindow.from", v); }} /></span>
-        <span className="inline-flex items-center gap-1.5 text-[12px] text-ink-3">to
+        <span className="inline-flex items-center gap-1.5 text-[13px] text-ink-3">to
           <TimePick value={to} onChange={(v) => { setTo(v); keep("imagent.costWindow.to", v); }} /></span>
         <Segmented value={metric} onChange={setMetric} options={[{ id: "cost", label: "Cost" }, { id: "tokens", label: "Tokens" }]} />
       </div>
     }>
       {q.isError ? <ErrorBox error={q.error} /> : (
         <>
-          <div className="mb-3 flex flex-wrap gap-x-6 gap-y-1 text-[12.5px] text-ink-3">
+          <div className="mb-3 flex flex-wrap gap-x-6 gap-y-1 text-[13.5px] text-ink-3">
             <span><b className="num font-semibold text-ink">{fmtCost(total)}</b> in {span} over {days.length} day{days.length === 1 ? "" : "s"}</span>
             <span><b className="num font-medium text-ink-2">{fmtCost(active.length ? total / active.length : 0)}</b> per active day</span>
             <span><b className="num font-medium text-ink-2">{fmtPct(dayTotal ? total / dayTotal : 0)}</b> of all cost in this range</span>
@@ -431,7 +431,7 @@ function CostWindow() {
               </BarChart>
             </ResponsiveContainer>
           </div>
-          <div className="mt-2 flex items-center gap-4 text-[11.5px] text-ink-3">
+          <div className="mt-2 flex items-center gap-4 text-[12.5px] text-ink-3">
             {metric === "cost" ? <>
               <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-sm bg-[var(--series-1)]" />{span}</span>
               <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-sm bg-[var(--series-1)] opacity-20" />rest of the day</span>
@@ -462,7 +462,7 @@ function WindowTip({ active, payload, span }: { active?: boolean; payload?: { pa
   const d = payload[0].payload;
   const row = (l: string, v: string) => <div className="flex gap-4"><span className="text-ink-3">{l}</span><span className="num ml-auto font-medium">{v}</span></div>;
   return (
-    <div className="min-w-[200px] space-y-0.5 rounded-md border border-line bg-bg px-3 py-2 text-[12px] shadow-lg">
+    <div className="min-w-[200px] space-y-0.5 rounded-md border border-line bg-bg px-3 py-2 text-[13px] shadow-lg">
       <div className="mb-1 text-ink-3">{d.label} · {span}</div>
       {row("Cost", fmtCost(d.cost_usd))}
       {row("Share of the day", fmtPct(d.day_cost_usd ? d.cost_usd / d.day_cost_usd : 0))}
@@ -490,22 +490,22 @@ function TimePick({ value, onChange }: { value: string; onChange: (v: string) =>
     document.addEventListener("keydown", esc);
     return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", esc); };
   }, [open]);
-  const cell = (on: boolean) => `h-7 rounded-md text-[12px] num ${on ? "bg-accent font-medium text-bg" : "text-ink-2 hover:bg-subtle hover:text-ink"}`;
+  const cell = (on: boolean) => `h-7 rounded-md text-[13px] num ${on ? "bg-ink font-medium text-bg" : "text-ink-2 hover:bg-subtle hover:text-ink"}`;
   return (
     <div ref={ref} className="relative">
       <button onClick={() => setOpen(!open)} aria-haspopup="dialog" aria-expanded={open}
-        className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[12.5px] text-ink num ${open ? "border-accent" : "border-line hover:border-line-strong"}`}>
+        className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[13.5px] text-ink num ${open ? "border-accent" : "border-line hover:border-line-strong"}`}>
         <Icon.clock size={12} className="text-ink-3" />{value}
       </button>
       {open && (
         <div role="dialog" className="absolute right-0 z-30 mt-1 w-[248px] rounded-lg border border-line bg-bg p-2.5 shadow-lg">
-          <div className="mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-ink-3">Hour</div>
+          <div className="mb-1.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-ink-3">Hour</div>
           <div className="grid grid-cols-6 gap-1">
             {Array.from({ length: 24 }, (_, i) => (
               <button key={i} onClick={() => onChange(`${pad(i)}:${pad(m || 0)}`)} className={cell(i === h)}>{pad(i)}</button>
             ))}
           </div>
-          <div className="mb-1.5 mt-2.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-ink-3">Minute</div>
+          <div className="mb-1.5 mt-2.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-ink-3">Minute</div>
           <div className="grid grid-cols-4 gap-1">
             {MINUTES.map((mm) => (
               <button key={mm} onClick={() => { onChange(`${pad(h || 0)}:${pad(mm)}`); setOpen(false); }} className={cell(mm === m)}>:{pad(mm)}</button>

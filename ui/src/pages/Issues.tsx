@@ -49,13 +49,13 @@ export function Issues() {
         <Segmented value={status} onChange={(v) => setParam("status", v === "open" ? "" : v)}
           options={[{ id: "open", label: "Open" }, { id: "resolved", label: "Resolved" }, { id: "dismissed", label: "Dismissed" }]} />
         <button onClick={() => scan.mutate()} disabled={scan.isPending}
-          className="inline-flex h-7 items-center gap-1.5 rounded-md bg-ink px-3 text-[12.5px] font-medium text-bg disabled:opacity-50">
+          className="inline-flex h-7 items-center gap-1.5 rounded-md bg-ink px-3 text-[13.5px] font-medium text-bg disabled:opacity-50">
           <Icon.refresh size={12} className={scan.isPending ? "animate-spin" : ""} /> {scan.isPending ? "Scanning…" : "Scan now"}
         </button>
       </PageHeader>
 
       {engine.data && (
-        <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12.5px] text-ink-3">
+        <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13.5px] text-ink-3">
           {!engine.data.enabled ? (
             <span>The issue engine is off — <Link to={pp("/settings?s=engine")} className="text-accent hover:underline">turn it on</Link> to read runs for silent failures.</span>
           ) : engine.data.screening ? (
@@ -73,20 +73,20 @@ export function Issues() {
         </div>
       )}
       {engine.data?.enabled && !engine.data.screening && (engine.data.last_screen?.error || engine.data.last_screen?.note) && (
-        <div className={`mb-3 rounded-lg border px-4 py-2.5 text-[12.5px] ${engine.data.last_screen.error ? "border-critical/40 bg-critical/5 text-ink" : "border-line text-ink-2"}`}>
+        <div className={`mb-3 rounded-lg border px-4 py-2.5 text-[13.5px] ${engine.data.last_screen.error ? "border-critical/40 bg-critical/5 text-ink" : "border-line text-ink-2"}`}>
           <span className="font-medium">{engine.data.last_screen.error ? "The last screening didn't finish: " : "Last screening: "}</span>
           {engine.data.last_screen.error || engine.data.last_screen.note}
           <span className="text-ink-3"> · <Time value={engine.data.last_screen.at} /></span>
         </div>
       )}
       {engine.data?.db_warning && (
-        <div className="mb-3 rounded-lg border border-accent/40 bg-accent/5 px-4 py-2.5 text-[12.5px] text-ink">
+        <div className="mb-3 rounded-lg border border-accent/40 bg-accent/5 px-4 py-2.5 text-[13.5px] text-ink">
           <span className="font-medium">Database busy: </span>{engine.data.db_warning}
         </div>
       )}
       {scan.isError && <div className="mb-3"><ErrorBox error={scan.error} /></div>}
       {!!scan.data?.errors?.length && (
-        <div className="mb-3 rounded-lg border border-accent/40 bg-accent/5 px-4 py-3 text-[12.5px] text-ink">
+        <div className="mb-3 rounded-lg border border-accent/40 bg-accent/5 px-4 py-3 text-[13.5px] text-ink">
           <div className="font-medium">The scan finished, but part of it failed:</div>
           <ul className="mt-1 space-y-0.5 text-ink-2">{scan.data.errors.map((e) => <li key={e}>• {e}</li>)}</ul>
         </div>
@@ -98,7 +98,7 @@ export function Issues() {
             const n = (issues.data ?? []).filter((i) => !k || i.kind === k).length;
             return (
               <button key={k || "all"} onClick={() => setParam("kind", k)}
-                className={`h-7 rounded-full border px-3 text-[12px] ${kind === k ? "border-accent bg-accent-soft font-medium text-accent" : "border-line text-ink-2 hover:border-line-strong hover:text-ink"}`}>
+                className={`h-7 rounded-full border px-3 text-[13px] ${kind === k ? "border-accent bg-subtle font-medium text-ink" : "border-line text-ink-2 hover:border-line-strong hover:text-ink"}`}>
                 {k ? ISSUE_KIND[k as IssueKind] ?? k : "All"} <span className="text-ink-3">{n}</span>
               </button>
             );
@@ -113,7 +113,7 @@ export function Issues() {
           action={status === "open" ? <button onClick={() => scan.mutate()} className="text-accent hover:underline">Scan now</button> : undefined} />
       ) : (
         <div className="overflow-x-auto rounded-xl border border-line">
-          <table className={`${framedTable} min-w-[860px] text-[12.5px]`}>
+          <table className={`${framedTable} min-w-[860px] text-[13.5px]`}>
             <thead>
               <tr>
                 <th className={`${th} w-24 pl-4`}>Severity</th>
@@ -145,17 +145,17 @@ function IssueRow({ i, onOpen }: { i: Issue; onOpen: () => void }) {
         <div className="flex items-center gap-2">
           <span className="truncate font-medium text-ink">{i.title}</span>
           {(i.status === "watching" || i.status === "fixing" || i.status === "incorrect") && (
-            <span className="shrink-0 rounded bg-subtle px-1.5 text-[11px] text-ink-2">{ISSUE_STATUS[i.status]}</span>
+            <span className="shrink-0 rounded bg-subtle px-1.5 text-[12px] text-ink-2">{ISSUE_STATUS[i.status]}</span>
           )}
         </div>
-        <div className="truncate text-[12px] text-ink-3">
+        <div className="truncate text-[13px] text-ink-3">
           <span className="text-ink-2">{ISSUE_KIND[i.kind] ?? i.kind}</span> · <span className="font-mono">{i.location}</span>
           {i.agent && i.agent !== i.location && <> · <span className="font-mono">{i.agent}</span></>}
         </div>
       </td>
       <td className={`${cell} num text-right text-ink-2`}>
         {i.runs}
-        {i.failed_runs > 0 && <div className="text-[11.5px] text-critical">{i.failed_runs} failed</div>}
+        {i.failed_runs > 0 && <div className="text-[12.5px] text-critical">{i.failed_runs} failed</div>}
       </td>
       <td className={`${cell} max-w-0 w-[30%]`}>
         {i.diagnosis_status === "running" ? <span className="text-accent">Diagnosing…</span>

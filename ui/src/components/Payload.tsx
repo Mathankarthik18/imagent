@@ -71,7 +71,7 @@ function MessageList({ messages }: { messages: ChatMessage[] }) {
     <div className="divide-y divide-line/70 rounded-md border border-line">
       {messages.map((m, i) => (
         <div key={i} className="px-3 py-2.5">
-          <div className="mb-1 flex items-center gap-2 text-[11.5px]">
+          <div className="mb-1 flex items-center gap-2 text-[12.5px]">
             <span className={`font-medium capitalize ${ROLE_STYLE[m.role] ?? ROLE_STYLE.system}`}>{m.role}</span>
             {m.name && <span className="font-mono text-ink-3">{m.name}</span>}
             {m.tool_call_id && <span className="font-mono text-ink-3">↳ {m.tool_call_id}</span>}
@@ -80,7 +80,7 @@ function MessageList({ messages }: { messages: ChatMessage[] }) {
           {!(m.content === "" && m.tool_calls?.length) && <ContentView content={m.content} />}
           {m.tool_calls?.map((tc, j) => (
             <div key={j} className="mt-2 rounded-md bg-subtle px-2.5 py-2">
-              <div className="mb-1 font-mono text-[12px] text-[#2a62c4] dark:text-[#7aa7f0]">
+              <div className="mb-1 font-mono text-[13px] text-[#2a62c4] dark:text-[#7aa7f0]">
                 {tc.name}<span className="text-ink-3">()</span> <span className="text-ink-3">{tc.id}</span>
               </div>
               <JsonTree value={tc.args ?? null} />
@@ -101,18 +101,18 @@ export function PayloadView({ raw, empty = "Not captured" }: { raw: string; empt
   const finalAnswer = json === undefined && /"messages"\s*:/.test(text.slice(0, 200)) ? lastAssistantText(text) : "";
   return (
     <div>
-      <div className="-mt-7 mb-2 flex justify-end gap-3 text-[11.5px] text-ink-3">
+      <div className="-mt-7 mb-2 flex justify-end gap-3 text-[12.5px] text-ink-3">
         <button onClick={() => setMode(mode === "pretty" ? "raw" : "pretty")} className="hover:text-ink">{mode === "pretty" ? "Raw JSON" : "Formatted"}</button>
         <button className="hover:text-ink" onClick={() => navigator.clipboard?.writeText(text)}>Copy</button>
       </div>
       {mode === "raw" ? (
-        <pre className="max-h-[60vh] overflow-auto whitespace-pre-wrap break-all rounded-md bg-subtle p-3 font-mono text-[12px] leading-[1.55] text-ink-2">
+        <pre className="max-h-[60vh] overflow-auto whitespace-pre-wrap break-all rounded-md bg-subtle p-3 font-mono text-[13px] leading-[1.55] text-ink-2">
           {json !== undefined ? JSON.stringify(json, null, 2) : text}
         </pre>
       ) : messages ? <MessageList messages={messages} />
         : finalAnswer ? (
           <div className="rounded-md border border-line px-3 py-2.5">
-            <div className="mb-1 flex items-center gap-2 text-[11.5px]">
+            <div className="mb-1 flex items-center gap-2 text-[12.5px]">
               <span className={`font-medium ${ROLE_STYLE.assistant}`}>Final answer</span>
               <span className="text-ink-3">· the full output is long and was trimmed — Raw JSON shows what was kept</span>
             </div>
@@ -134,16 +134,16 @@ export function JsonTree({ value, defaultOpen = 1, depth = 0, name }: { value: J
     const cls = typeof value === "string" ? "text-ink" : typeof value === "number" ? "text-[#1c5cab] dark:text-[#86b6ef]" : "text-ink-3";
     const shown = typeof value === "string" ? JSON.stringify(value) : String(value);
     return (
-      <div className="font-mono text-[12px] leading-5">
+      <div className="font-mono text-[13px] leading-5">
         {label}<span className={`${cls} whitespace-pre-wrap break-words`}>{shown}</span>
       </div>
     );
   }
   const entries: [string, Json][] = Array.isArray(value) ? value.map((v, i) => [String(i), v]) : Object.entries(value);
   const [ob, cb] = Array.isArray(value) ? ["[", "]"] : ["{", "}"];
-  if (entries.length === 0) return <div className="font-mono text-[12px]">{label}{ob}{cb}</div>;
+  if (entries.length === 0) return <div className="font-mono text-[13px]">{label}{ob}{cb}</div>;
   return (
-    <div className="font-mono text-[12px] leading-5">
+    <div className="font-mono text-[13px] leading-5">
       <button className="text-left hover:text-ink" onClick={() => setOpen((o) => !o)}>
         <span className="inline-block w-3 text-ink-3">{open ? "▾" : "▸"}</span>
         {label}{ob}{!open && <span className="text-ink-3"> {entries.length} {Array.isArray(value) ? "items" : "keys"} {cb}</span>}

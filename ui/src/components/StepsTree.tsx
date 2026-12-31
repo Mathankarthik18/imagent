@@ -109,7 +109,7 @@ export function StepsTree({ spans, selectedId, onSelect, player, onOrder, onOpen
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex shrink-0 items-center gap-3 px-4 pb-1.5 pt-2.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-ink-3">
+      <div className="flex shrink-0 items-center gap-3 px-4 pb-1.5 pt-2.5 text-[12px] font-semibold uppercase tracking-[0.08em] text-ink-3">
         <span>{title}</span>
         <span className="num normal-case tracking-normal">
           {replay ? `${done} / ${steps.length} done` : `${steps.filter((r) => r.kind === "llm").length} LLM · ${steps.filter((r) => r.kind === "tool").length} tools`}
@@ -135,7 +135,7 @@ export function StepsTree({ spans, selectedId, onSelect, player, onOrder, onOpen
           return (
             <div key={r.key} data-step={r.key} role="treeitem" aria-selected={active}
               onClick={() => (replay ? player!.seek(ts(r.span) - player!.t0 + 1) : onSelect?.(r.span))}
-              className={`group flex h-7 cursor-pointer items-center gap-1.5 pr-3 text-[12.5px] ${active ? "bg-accent-soft shadow-[inset_2px_0_0_var(--accent)]" : "hover:bg-hover"}`}
+              className={`group flex h-7 cursor-pointer items-center gap-1.5 pr-3 text-[13.5px] ${active ? "bg-subtle shadow-[inset_2px_0_0_var(--accent)]" : "hover:bg-hover"}`}
               style={{ paddingLeft: 10 + r.depth * 16 }}>
               {r.hasKids ? (
                 <button onClick={(e) => { e.stopPropagation(); toggle(r.key); }} aria-label={collapsed.has(r.key) ? "Expand" : "Collapse"}
@@ -144,13 +144,13 @@ export function StepsTree({ spans, selectedId, onSelect, player, onOrder, onOpen
                 </button>
               ) : <span className="size-4 shrink-0" />}
               {replay && (r.kind === "llm" || r.kind === "tool") && (
-                <span className={`w-3 shrink-0 text-center text-[11px] ${phase === "done" ? "text-good" : phase === "running" ? "text-accent" : "text-ink-3/50"}`}>
+                <span className={`w-3 shrink-0 text-center text-[12px] ${phase === "done" ? "text-good" : phase === "running" ? "text-accent" : "text-ink-3/50"}`}>
                   {phase === "done" ? <Icon.check size={11} /> : phase === "running" ? <Icon.running size={11} /> : <Icon.pending size={11} />}
                 </span>
               )}
               <KindIcon kind={r.agent?.sub ? "subagent" : r.kind} name={r.span.name} size={13} />
               {r.agent && (
-                <span className={`shrink-0 text-[9.5px] font-semibold uppercase tracking-[0.05em] ${tone}`}>{r.agent.sub ? "Sub-agent" : "Agent"}</span>
+                <span className={`shrink-0 text-[11px] font-semibold uppercase tracking-[0.05em] ${tone}`}>{r.agent.sub ? "Sub-agent" : "Agent"}</span>
               )}
               <span className={`truncate ${r.agent ? "font-medium" : ""} ${phase === "pending" ? "text-ink-3" : failed ? "text-critical" : "text-ink"}`}>{r.label}</span>
               {failed && <Icon.x size={12} className="shrink-0 text-critical" />}
@@ -158,7 +158,7 @@ export function StepsTree({ spans, selectedId, onSelect, player, onOrder, onOpen
                 <button onClick={(e) => { e.stopPropagation(); onOpenTrace(r.span.trace_id); }} title="Open this run"
                   className="shrink-0 text-ink-3 opacity-0 hover:text-ink group-hover:opacity-100"><Icon.external size={12} /></button>
               )}
-              <span className="num ml-auto shrink-0 pl-2 text-[11px] text-ink-3">
+              <span className="num ml-auto shrink-0 pl-2 text-[12px] text-ink-3">
                 {phase === "running" && player ? <span className="text-accent">{fmtDuration(Math.max(0, player.vnow - ts(r.span)))}</span> : fmtDuration(r.span.duration_ms)}
               </span>
             </div>

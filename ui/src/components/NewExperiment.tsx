@@ -114,18 +114,18 @@ export function NewExperiment({ onClose, preselected = [], rootName, focusAgent 
 
   return (
     <div>
-      <nav className="mb-2 text-[12.5px] text-ink-3">
+      <nav className="mb-2 text-[13.5px] text-ink-3">
         <button onClick={onClose} className="hover:text-ink">Experiments</button> /
       </nav>
       <div className="mb-5 flex flex-wrap items-center gap-x-6 gap-y-2">
-        <h1 className="text-[15px] font-semibold tracking-[-0.01em]">New experiment</h1>
-        <ol className="ml-auto flex items-center gap-1 text-[12.5px]">
+        <h1 className="text-[16px] font-semibold tracking-[-0.01em]">New experiment</h1>
+        <ol className="ml-auto flex items-center gap-1 text-[13.5px]">
           {STEPS.map((s, i) => (
             <li key={s} className="flex items-center gap-1">
               {i > 0 && <span className="mx-1 h-px w-5 bg-line-strong" />}
               <button disabled={!canOpen(i)} onClick={() => setStep(i)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 disabled:cursor-default ${i === step ? "font-medium text-accent" : "text-ink-3 enabled:hover:text-ink"}`}>
-                <span className={`grid size-5 place-items-center rounded-full text-[11px] font-semibold ${i === step ? "bg-accent text-bg" : i < step ? "bg-good/15 text-good" : "bg-subtle text-ink-3"}`}>
+                className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 disabled:cursor-default ${i === step ? "font-medium text-ink" : "text-ink-3 enabled:hover:text-ink"}`}>
+                <span className={`grid size-5 place-items-center rounded-full text-[12px] font-semibold ${i === step ? "bg-accent text-bg" : i < step ? "bg-good/15 text-good" : "bg-subtle text-ink-3"}`}>
                   {i < step ? <Icon.check size={11} /> : i + 1}
                 </span>
                 {s}
@@ -154,7 +154,7 @@ export function NewExperiment({ onClose, preselected = [], rootName, focusAgent 
               {step === 0 && (
                 <Screen title="Which runs do you want to test?" hint="imagent replays them with the new models and compares each answer with the original.">
                   {agents.length > 1 && (
-                    <label className="mb-4 flex items-center gap-2 text-[12.5px] text-ink-3">Agent
+                    <label className="mb-4 flex items-center gap-2 text-[13.5px] text-ink-3">Agent
                       <select className={controlCls} value={agent?.name ?? ""} onChange={(e) => { setAgentName(e.target.value); setPicked(new Set()); setPerAgent({}); }}>
                         {agents.map((a) => <option key={a.name} value={a.name}>{a.name}</option>)}
                       </select>
@@ -188,7 +188,7 @@ export function NewExperiment({ onClose, preselected = [], rootName, focusAgent 
                   {scope === "all" ? (
                     <div>
                       <ModelPicker autoFocus value={allModel} onChange={setAllModel} options={modelOptions} />
-                      {tree[0]?.model && <p className="mt-2 text-[12px] text-ink-3">Today: <span className="font-mono text-ink-2">{tree[0].model}</span>{tree.length > 1 ? " (and the sub-agents' own models)" : ""}</p>}
+                      {tree[0]?.model && <p className="mt-2 text-[13px] text-ink-3">Today: <span className="font-mono text-ink-2">{tree[0].model}</span>{tree.length > 1 ? " (and the sub-agents' own models)" : ""}</p>}
                     </div>
                   ) : tree.length ? (
                     <AgentSetup tree={tree} usedAgents={usedAgents} usedKnown={used.isSuccess} runs={runIds.length}
@@ -201,7 +201,7 @@ export function NewExperiment({ onClose, preselected = [], rootName, focusAgent 
 
               {step === 2 && (
                 <Screen title="Options" hint="The defaults are safe: nothing in your app executes for real.">
-                  <div className="mb-5 rounded-lg border border-line bg-panel px-4 py-3 text-[12.5px]">
+                  <div className="mb-5 rounded-lg border border-line bg-panel px-4 py-3 text-[13.5px]">
                     <Review label="Runs" onEdit={() => setStep(0)}>
                       {runMode === "latest" ? `The latest ${runIds.length}` : `${runIds.length} picked`} run{runIds.length === 1 ? "" : "s"} of <span className="font-mono">{agent?.name}</span>
                     </Review>
@@ -214,17 +214,17 @@ export function NewExperiment({ onClose, preselected = [], rootName, focusAgent 
                   </div>
                   <div className="grid gap-6 sm:grid-cols-[auto_1fr]">
                     <div>
-                      <div className="mb-1.5 text-[12.5px] font-medium">Run each replay</div>
+                      <div className="mb-1.5 text-[13.5px] font-medium">Run each replay</div>
                       <div className="inline-flex rounded-md bg-subtle p-0.5">
                         {[1, 2, 3, 5].map((n) => (
                           <button key={n} onClick={() => setRepeats(n)}
-                            className={`h-6 rounded-[5px] px-2.5 text-[12px] font-medium ${repeats === n ? "bg-bg text-accent shadow-[0_0_0_1px_var(--accent)]" : "text-ink-3"}`}>{n}×</button>
+                            className={`h-6 rounded-[5px] px-2.5 text-[13px] font-medium ${repeats === n ? "bg-bg text-ink shadow-[0_0_0_1px_var(--border-strong)]" : "text-ink-3"}`}>{n}×</button>
                         ))}
                       </div>
-                      <p className="mt-1.5 max-w-[220px] text-[12px] text-ink-3">Repeat to see how consistent the model is.</p>
+                      <p className="mt-1.5 max-w-[220px] text-[13px] text-ink-3">Repeat to see how consistent the model is.</p>
                     </div>
                     <div>
-                      <div className="mb-1.5 text-[12.5px] font-medium">Tools during the replay</div>
+                      <div className="mb-1.5 text-[13.5px] font-medium">Tools during the replay</div>
                       <Radio checked={toolMode === "recorded"} onChange={() => setToolMode("recorded")} label="Use the recorded results (recommended)"
                         hint="Nothing executes. Calls the original never made are flagged." />
                       <Radio checked={toolMode === "live_reads"} onChange={() => setToolMode("live_reads")} label="Also run read-only tools live"
@@ -232,7 +232,7 @@ export function NewExperiment({ onClose, preselected = [], rootName, focusAgent 
                       <Radio checked={toolMode === "live"} onChange={() => setToolMode("live")} label="Run every tool for real"
                         hint="Full access: real data — and writes happen. Tasks get created, records change, messages may be sent." />
                       {toolMode === "live" && (
-                        <label className="mt-2 flex cursor-pointer gap-2 rounded-md border border-critical/40 bg-critical/5 px-3 py-2 text-[12.5px]">
+                        <label className="mt-2 flex cursor-pointer gap-2 rounded-md border border-critical/40 bg-critical/5 px-3 py-2 text-[13.5px]">
                           <input type="checkbox" className="mt-0.5 accent-[var(--critical)]" checked={liveConfirmed} onChange={(e) => setLiveConfirmed(e.target.checked)} />
                           <span>
                             <span className="block font-medium text-critical">I understand this changes live data and can contact people</span>
@@ -250,7 +250,7 @@ export function NewExperiment({ onClose, preselected = [], rootName, focusAgent 
               <button onClick={step === 0 ? onClose : () => setStep(step - 1)} className="h-8 rounded-md px-3 text-ink-2 hover:bg-subtle">
                 {step === 0 ? "Cancel" : "Back"}
               </button>
-              <span className="ml-auto text-[12.5px] text-ink-3">
+              <span className="ml-auto text-[13.5px] text-ink-3">
                 {create.isError ? <span className="text-critical">{(create.error as Error).message}</span>
                   : blocked[step] ?? (step === 0 ? `${runIds.length} run${runIds.length === 1 ? "" : "s"}`
                     : step === 1 ? `${nChanges} ${scope === "all" ? "model" : nChanges === 1 ? "agent changed" : "agents changed"}`
@@ -274,14 +274,14 @@ export function NewExperiment({ onClose, preselected = [], rootName, focusAgent 
 }
 
 function Notice({ children }: { children: React.ReactNode }) {
-  return <p className="rounded-t-xl border-b border-line bg-subtle/60 px-6 py-2.5 text-[12.5px] text-ink-2">{children}</p>;
+  return <p className="rounded-t-xl border-b border-line bg-subtle/60 px-6 py-2.5 text-[13.5px] text-ink-2">{children}</p>;
 }
 
 function Screen({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
   return (
     <section>
-      <h2 className="text-[15px] font-semibold tracking-[-0.01em]">{title}</h2>
-      {hint && <p className="mt-0.5 text-[12.5px] text-ink-3">{hint}</p>}
+      <h2 className="text-[16px] font-semibold tracking-[-0.01em]">{title}</h2>
+      {hint && <p className="mt-0.5 text-[13.5px] text-ink-3">{hint}</p>}
       <div className="mt-4">{children}</div>
     </section>
   );
@@ -299,8 +299,8 @@ function Choice({ checked, onPick, title, hint, children }: {
           {checked && <span className="size-2 rounded-full bg-accent" />}
         </span>
         <div className="min-w-0">
-          <div className="text-[13px] font-medium text-ink">{title}</div>
-          <div className="mt-0.5 text-[12px] text-ink-3">{hint}</div>
+          <div className="text-[14px] font-medium text-ink">{title}</div>
+          <div className="mt-0.5 text-[13px] text-ink-3">{hint}</div>
         </div>
       </div>
       {children}
@@ -404,12 +404,12 @@ function AgentSetup({ tree, usedAgents, usedKnown, runs, perAgent, setPerAgent, 
           <input className={`${controlCls} h-8 w-56 pl-7`} placeholder="Search agents" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         {known && hidden > 0 && (
-          <label className="flex cursor-pointer items-center gap-1.5 text-[12px] text-ink-3">
+          <label className="flex cursor-pointer items-center gap-1.5 text-[13px] text-ink-3">
             <input type="checkbox" className="accent-[var(--accent)]" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} />
             Include {hidden} that didn't run in these {runs} runs
           </label>
         )}
-        <span className="ml-auto text-[12.5px] text-ink-3">
+        <span className="ml-auto text-[13.5px] text-ink-3">
           {changed.length ? <>{changed.length} agent{changed.length === 1 ? "" : "s"} changed ·{" "}
             <button onClick={() => setPerAgent(() => ({}))} className="text-accent hover:underline">Reset all</button></> : "Click a cell to change an agent's model"}
         </span>
@@ -417,21 +417,21 @@ function AgentSetup({ tree, usedAgents, usedKnown, runs, perAgent, setPerAgent, 
 
       <div ref={scroller} onScroll={() => adding && closeAdd()}
         className="max-h-[calc(100vh-300px)] min-h-[320px] overflow-auto rounded-lg border border-line">
-        <table className="w-full border-separate border-spacing-0 text-[12.5px]">
+        <table className="w-full border-separate border-spacing-0 text-[13.5px]">
           <thead>
             <tr className="bg-panel">
-              <th className={`${headTop} sticky left-0 z-[3] min-w-[170px] border-b border-line bg-panel px-3 py-2 text-left text-[11px] font-medium uppercase tracking-[0.05em] text-ink-3`}>Agent</th>
+              <th className={`${headTop} sticky left-0 z-[3] min-w-[170px] border-b border-line bg-panel px-3 py-2 text-left text-[12px] font-medium uppercase tracking-[0.05em] text-ink-3`}>Agent</th>
               {columns.map((m) => {
                 const on = rows.filter((r) => current(r) === m).length;
                 const isNew = !today.includes(m);
                 return (
                   <th key={m} className={`${headTop} z-[2] min-w-[104px] border-b border-l border-line bg-panel px-2 py-1.5 align-bottom font-normal`}>
                     <div className="flex items-center justify-center gap-1">
-                      <span className={`whitespace-nowrap font-mono text-[12px] ${isNew ? "text-accent" : "text-ink"}`} title={m}>{short(m)}</span>
+                      <span className={`whitespace-nowrap font-mono text-[13px] ${isNew ? "text-accent" : "text-ink"}`} title={m}>{short(m)}</span>
                       {isNew && <button onClick={() => dropColumn(m)} title="Remove this model" aria-label={`Remove ${m}`}
                         className="grid size-4 place-items-center rounded text-ink-3 hover:text-ink"><Icon.close size={10} /></button>}
                     </div>
-                    <div className="mt-0.5 flex items-center justify-center gap-1.5 text-[11px] text-ink-3">
+                    <div className="mt-0.5 flex items-center justify-center gap-1.5 text-[12px] text-ink-3">
                       <span className="num">{on}</span>
                       <button onClick={() => set(rows, m)} title={`Move every agent shown to ${m}`}
                         className="rounded px-1 text-accent hover:bg-accent-soft">All →</button>
@@ -442,7 +442,7 @@ function AgentSetup({ tree, usedAgents, usedKnown, runs, perAgent, setPerAgent, 
               {/* pinned to the right edge: always visible however many models there are */}
               <th className={`${headTop} sticky right-0 z-[3] w-[1%] border-b border-l border-line bg-panel px-2 py-1.5 align-middle`}>
                 <button ref={addBtn} onClick={() => (adding ? closeAdd() : openAdd())} title="Add another model as a column"
-                  className={`whitespace-nowrap rounded-md border border-dashed px-2 py-1 text-[12px] ${adding ? "border-accent text-accent" : "border-line-strong text-ink-2 hover:border-ink-3 hover:text-ink"}`}>
+                  className={`whitespace-nowrap rounded-md border border-dashed px-2 py-1 text-[13px] ${adding ? "border-accent text-accent" : "border-line-strong text-ink-2 hover:border-ink-3 hover:text-ink"}`}>
                   + Model
                 </button>
               </th>
@@ -460,10 +460,10 @@ function AgentSetup({ tree, usedAgents, usedKnown, runs, perAgent, setPerAgent, 
                       <Tile role={r.depth === 0 ? "main" : "sub"} size={16} />
                       <span className={`min-w-0 ${isUsed(r) ? "" : "opacity-60"}`}>
                         <span className="block truncate">{r.name}</span>
-                        {known && r.depth > 0 && usedAgents.has(r.name) && <span className="block text-[11px] text-ink-3">ran in {usedAgents.get(r.name)} of {runs} runs</span>}
+                        {known && r.depth > 0 && usedAgents.has(r.name) && <span className="block text-[12px] text-ink-3">ran in {usedAgents.get(r.name)} of {runs} runs</span>}
                       </span>
                       {isChanged && (
-                        <button onClick={() => set([r], r.model)} title={`Back to ${r.model}`} className="ml-auto text-[11px] text-ink-3 hover:text-ink">undo</button>
+                        <button onClick={() => set([r], r.model)} title={`Back to ${r.model}`} className="ml-auto text-[12px] text-ink-3 hover:text-ink">undo</button>
                       )}
                     </div>
                   </td>
@@ -493,7 +493,7 @@ function AgentSetup({ tree, usedAgents, usedKnown, runs, perAgent, setPerAgent, 
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-[11.5px] text-ink-3">
+      <p className="mt-2 text-[12.5px] text-ink-3">
         <span className="mr-3 inline-flex items-center gap-1"><span className="size-2.5 rounded-full bg-ink-2" /> today's model</span>
         <span className="mr-3 inline-flex items-center gap-1"><span className="size-2.5 rounded-full bg-accent" /> changed</span>
         <span className="inline-flex items-center gap-1"><span className="size-2.5 rounded-full border border-dashed border-ink-3" /> was today's</span>
@@ -502,11 +502,11 @@ function AgentSetup({ tree, usedAgents, usedKnown, runs, perAgent, setPerAgent, 
       {adding && addAt && (
         <div className="fixed z-[60] w-[360px] rounded-lg border border-line bg-bg p-2.5 shadow-[0_12px_32px_-8px_rgb(0_0_0/0.35)]"
           style={{ top: addAt.top, right: addAt.right }}>
-          <div className="mb-1.5 text-[12px] text-ink-3">Add a model as a new column</div>
+          <div className="mb-1.5 text-[13px] text-ink-3">Add a model as a new column</div>
           <div className="flex items-center gap-1.5">
             <ModelPicker autoFocus value={newModel} onChange={setNewModel} options={modelOptions} placeholder="Search or type a model id" className="flex-1" />
             <button onClick={() => { addColumn(); closeAdd(); }} disabled={!newModel.trim()}
-              className="h-8 shrink-0 rounded-md bg-ink px-3 text-[12.5px] font-medium text-bg disabled:opacity-40">Add</button>
+              className="h-8 shrink-0 rounded-md bg-ink px-3 text-[13.5px] font-medium text-bg disabled:opacity-40">Add</button>
             <button onClick={closeAdd} aria-label="Cancel" className="grid size-8 shrink-0 place-items-center rounded-md text-ink-3 hover:bg-hover hover:text-ink"><Icon.close size={13} /></button>
           </div>
         </div>
@@ -524,20 +524,20 @@ function FreeFormAgents({ perAgent, setPerAgent, modelOptions }: {
   return (
     <div className="space-y-1.5">
       {rows.map(([a, m]) => (
-        <div key={a} className="flex items-center gap-2 text-[12.5px]">
+        <div key={a} className="flex items-center gap-2 text-[13.5px]">
           <span className="w-44 truncate font-mono">{a}</span><span className="text-ink-3">uses</span>
           <span className="flex-1 font-mono">{m}</span>
           <button onClick={() => setPerAgent((p) => { const n = { ...p }; delete n[a]; return n; })} className="text-ink-3 hover:text-ink"><Icon.close size={12} /></button>
         </div>
       ))}
       <div className="flex items-center gap-2">
-        <input className={`${controlCls} h-8 w-44 font-mono text-[12px]`} placeholder="agent name" value={draft.agent} onChange={(e) => setDraft({ ...draft, agent: e.target.value })} />
-        <span className="text-[12.5px] text-ink-3">uses</span>
+        <input className={`${controlCls} h-8 w-44 font-mono text-[13px]`} placeholder="agent name" value={draft.agent} onChange={(e) => setDraft({ ...draft, agent: e.target.value })} />
+        <span className="text-[13.5px] text-ink-3">uses</span>
         <ModelPicker value={draft.model} onChange={(model) => setDraft({ ...draft, model })} options={modelOptions} className="flex-1" />
-        <button disabled={!draft.agent.trim() || !draft.model.trim()} className="text-[12.5px] text-accent disabled:opacity-40"
+        <button disabled={!draft.agent.trim() || !draft.model.trim()} className="text-[13.5px] text-accent disabled:opacity-40"
           onClick={() => { setPerAgent((p) => ({ ...p, [draft.agent.trim()]: draft.model.trim() })); setDraft({ agent: "", model: "" }); }}>Add</button>
       </div>
-      <p className="text-[11.5px] text-ink-3">The app hasn't published its agent setup yet, so type agent names as they appear in traces.</p>
+      <p className="text-[12.5px] text-ink-3">The app hasn't published its agent setup yet, so type agent names as they appear in traces.</p>
     </div>
   );
 }
@@ -552,7 +552,7 @@ function RunPicker({ runs, loading, picked, setPicked, root }: {
   if (!runs.length) return <p className="text-ink-3">No recorded “{root}” runs yet — run the agent once and they appear here.</p>;
   return (
     <>
-      <div className="mb-2 flex items-center gap-2 text-[12.5px]">
+      <div className="mb-2 flex items-center gap-2 text-[13.5px]">
         <input className={`${controlCls} w-56`} placeholder="Search runs" value={q} onChange={(e) => setQ(e.target.value)} />
         <span className="num text-ink-3">{picked.size ? `${picked.size} of ${runs.length} selected` : `${runs.length} runs`}</span>
         <button className="ml-auto text-accent hover:underline" onClick={() => setPicked(new Set([...picked, ...shown.map((r) => r.trace_id)]))}>Select all{q ? " shown" : ""}</button>
@@ -563,10 +563,10 @@ function RunPicker({ runs, loading, picked, setPicked, root }: {
           <label key={s.trace_id} className={`flex cursor-pointer items-start gap-3 border-b border-line/70 px-3 py-2 last:border-0 ${picked.has(s.trace_id) ? "bg-accent-soft/40" : "hover:bg-hover"}`}>
             <input type="checkbox" className="mt-0.5 accent-[var(--accent)]" checked={picked.has(s.trace_id)} onChange={(e) => toggle(s.trace_id, e.target.checked)} />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13px]">{s.input_text || <span className="text-ink-3">(no readable input)</span>}</span>
-              {s.output_text && <span className="block truncate text-[12px] text-ink-3">→ {s.output_text}</span>}
+              <span className="block truncate text-[14px]">{s.input_text || <span className="text-ink-3">(no readable input)</span>}</span>
+              {s.output_text && <span className="block truncate text-[13px] text-ink-3">→ {s.output_text}</span>}
             </span>
-            <span className="shrink-0 text-[12px] text-ink-3"><Time value={s.start_time} /></span>
+            <span className="shrink-0 text-[13px] text-ink-3"><Time value={s.start_time} /></span>
           </label>
         ))}
         {!shown.length && <p className="px-3 py-3 text-ink-3">No runs match “{q}”.</p>}
@@ -580,8 +580,8 @@ function Radio({ checked, onChange, label, hint }: { checked: boolean; onChange:
     <label className="mb-1.5 flex cursor-pointer gap-2">
       <input type="radio" className="mt-0.5 accent-[var(--accent)]" checked={checked} onChange={onChange} />
       <span>
-        <span className="block text-[12.5px]">{label}</span>
-        <span className="block text-[12px] text-ink-3">{hint}</span>
+        <span className="block text-[13.5px]">{label}</span>
+        <span className="block text-[13px] text-ink-3">{hint}</span>
       </span>
     </label>
   );

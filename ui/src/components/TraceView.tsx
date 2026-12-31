@@ -80,10 +80,10 @@ export function TraceView({ traceId, selected, onSelect, splitId = "trace", heig
 
   return (
     <div className="space-y-3">
-      <div className="num flex flex-wrap items-center gap-x-5 gap-y-1 text-[12.5px] text-ink-3">
+      <div className="num flex flex-wrap items-center gap-x-5 gap-y-1 text-[13.5px] text-ink-3">
         {!player.on && (
           <button onClick={() => { setMain("flow"); player.start(); }} title="Play the run back as it happened"
-            className="inline-flex h-7 items-center gap-1.5 rounded-md bg-ink px-2.5 text-[12px] font-medium text-bg"><Icon.play size={11} /> Replay</button>
+            className="inline-flex h-7 items-center gap-1.5 rounded-md bg-ink px-2.5 text-[13px] font-medium text-bg"><Icon.play size={11} /> Replay</button>
         )}
         {!player.on && stats.llm > 0 && <TryModel traceId={traceId} root={stats.root} span={span} spans={spans} />}
         {!player.on && <DiagnoseRun traceId={traceId} failed={stats.failed > 0} />}
@@ -106,9 +106,9 @@ export function TraceView({ traceId, selected, onSelect, splitId = "trace", heig
           {main === "steps" && !player.on ? (
             <>
               <div className="flex h-9 shrink-0 items-center gap-2 border-b border-line px-3">
-                <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-ink-3">Steps</span>
-                <span className="text-[12px] text-ink-3">· full tree with timings</span>
-                <button onClick={() => setMain("flow")} className="ml-auto rounded px-2 py-0.5 text-[12px] text-ink-2 hover:bg-subtle hover:text-ink">← Back to flow</button>
+                <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-ink-3">Steps</span>
+                <span className="text-[13px] text-ink-3">· full tree with timings</span>
+                <button onClick={() => setMain("flow")} className="ml-auto rounded px-2 py-0.5 text-[13px] text-ink-2 hover:bg-subtle hover:text-ink">← Back to flow</button>
               </div>
               <div className="min-h-0 flex-1"><SpanTree spans={spans} selectedId={span.span_id} onSelect={(s) => onSelect(s.span_id)} onOrder={setOrder} /></div>
             </>
@@ -141,13 +141,13 @@ function RunSignals({ traceId, onSelect }: { traceId: string; onSelect: (spanId:
       {chips.slice(0, 3).map((g) => (
         <button key={g[0].category + g[0].location} onClick={() => onSelect(g[0].span_id)}
           title={g.map((s) => s.detail).join("\n")}
-          className="inline-flex h-7 items-center gap-1.5 rounded-md border border-[#eda100]/40 bg-[#eda100]/5 px-2.5 text-[12px] text-ink-2 hover:text-ink">
+          className="inline-flex h-7 items-center gap-1.5 rounded-md border border-[#eda100]/40 bg-[#eda100]/5 px-2.5 text-[13px] text-ink-2 hover:text-ink">
           <Icon.warning size={12} className="text-[#eda100]" /> {ISSUE_KIND[g[0].category] ?? g[0].category}
           <span className="max-w-[140px] truncate font-mono text-ink-3">{g[0].location}</span>
           {g.length > 1 && <span className="text-ink-3">×{g.length}</span>}
         </button>
       ))}
-      {chips.length > 3 && <span className="text-[12px] text-ink-3" title={chips.slice(3).map((g) => `${ISSUE_KIND[g[0].category]} · ${g[0].location}`).join("\n")}>+{chips.length - 3} more</span>}
+      {chips.length > 3 && <span className="text-[13px] text-ink-3" title={chips.slice(3).map((g) => `${ISSUE_KIND[g[0].category]} · ${g[0].location}`).join("\n")}>+{chips.length - 3} more</span>}
     </>
   );
 }
@@ -169,13 +169,13 @@ function FlagRun({ traceId }: { traceId: string }) {
         <span className="text-critical" title={negative.map((f) => f.comment || "👎").join("\n")}>👎 {negative.length} from users</span>
       )}
       {flagged ? (
-        <span className="inline-flex h-7 items-center gap-1.5 text-[12px] text-ink-2" title={flagged.comment || "Flagged for the issue engine"}>
+        <span className="inline-flex h-7 items-center gap-1.5 text-[13px] text-ink-2" title={flagged.comment || "Flagged for the issue engine"}>
           <Icon.warning size={12} className="text-[#eda100]" /> Flagged for engine
         </span>
       ) : (
         <button onClick={() => { const c = window.prompt("What went wrong in this run? (optional)"); if (c !== null) flag.mutate(c); }}
           disabled={flag.isPending} title="Mark this run as wrong — the next issue scan investigates it first"
-          className="inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-line px-2.5 text-[12px] font-medium text-ink-2 hover:border-line-strong hover:text-ink disabled:opacity-50">
+          className="inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-line px-2.5 text-[13px] font-medium text-ink-2 hover:border-line-strong hover:text-ink disabled:opacity-50">
           <Icon.warning size={12} /> Flag for engine
         </button>
       )}
@@ -192,7 +192,7 @@ function DiagnoseRun({ traceId, failed }: { traceId: string; failed: boolean }) 
   return (
     <>
       <button onClick={() => setOpen(true)} title="Find the root cause of what went wrong in this run, and a fix"
-        className={`inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 text-[12px] font-medium hover:border-line-strong hover:text-ink ${failed && !state ? "border-critical/50 text-critical" : "border-line text-ink-2"}`}>
+        className={`inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 text-[13px] font-medium hover:border-line-strong hover:text-ink ${failed && !state ? "border-critical/50 text-critical" : "border-line text-ink-2"}`}>
         <Icon.issues size={12} /> {state === "running" ? "Diagnosing…" : state === "done" ? "Diagnosis" : "Diagnose"}
       </button>
       {open && (
@@ -218,7 +218,7 @@ export function TryModel({ traceId, root, span, spans }: { traceId: string; root
   const to = `/experiments/new?root=${encodeURIComponent(root.name)}&sources=${traceId}${sub ? `&focus=${encodeURIComponent(sub)}` : ""}`;
   return (
     <Link to={pp(to)} title={sub ? `Replay this run with a different model for ${sub}` : "Replay this run with a different model and compare the answers"}
-      className="inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-line px-2.5 text-[12px] font-medium text-ink-2 hover:border-line-strong hover:text-ink">
+      className="inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-line px-2.5 text-[13px] font-medium text-ink-2 hover:border-line-strong hover:text-ink">
       <Icon.experiments size={12} /> {sub ? <>Try another model for <span className="max-w-[160px] truncate font-mono">{sub}</span></> : "Try another model"}
     </Link>
   );

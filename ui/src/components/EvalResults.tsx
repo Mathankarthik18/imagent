@@ -19,6 +19,9 @@ const shown: Record<Show, (r: EvalResult) => boolean> = {
   all: () => true, look: needsLook, passed: (r) => r.status === "done" && r.passed, other: (r) => r.status !== "done",
 };
 
+const CLOSED = "imagent.evals.closed";
+const loadClosed = () => { try { return new Set<string>(JSON.parse(localStorage.getItem(CLOSED) ?? "[]")); } catch { return new Set<string>(); } };
+
 type Group = { key: string; thread: string; rows: EvalResult[]; total: number };
 const ms = (t: string) => Date.parse(/[Z+]/.test(t.slice(10)) ? t : `${t}Z`);
 const NEW_CHAT_AFTER = 24 * 3600_000; // a Signal thread never ends: a longer silence starts a new chat, as in scoring
@@ -55,6 +58,7 @@ export function EvalResultsView({ st, chats }: { st: EvalStatus; chats: boolean 
   const [channel, setChannel] = useState("");
   const [find, setFind] = useState("");
   const [open, setOpen] = useState("");
+  const [closed, setClosed] = useState(loadClosed);
   const q = useQuery({
     queryKey: ["eval-results", project, chats, base.start, base.end, channel],
     queryFn: () => api<EvalResults>(evalUrl(project, "/results"), { start: base.start, end: base.end, channel, chats: String(chats) }), refetchInterval: 15_000,
@@ -70,6 +74,16 @@ export function EvalResultsView({ st, chats }: { st: EvalStatus; chats: boolean 
     && (!term || `${r.question} ${r.answer} ${r.user_name} ${r.summary} ${(r.turns ?? []).map((t) => `${t.question} ${t.answer}`).join(" ")}`.toLowerCase().includes(term)));
   const visible = new Set(matching.filter(shown[show]).map((r) => r.id));
   const groups = byChat(all).map((g) => ({ ...g, rows: g.rows.filter((r) => visible.has(r.id)) })).filter((g) => g.rows.length);
+  // Closed chats stay closed on the next visit. While filtering they open, so no match is hidden.
+  const filtering = !!check || !!term || show !== "all";
+  const isOpen = (g: Group) => filtering || !closed.has(g.key);
+  const toggle = (gs: Group[], open: boolean) => {
+    const next = new Set(closed);
+    for (const g of gs) { if (open) next.delete(g.key); else next.add(g.key); }
+    setClosed(next);
+    try { localStorage.setItem(CLOSED, JSON.stringify([...next].slice(-500))); } catch { /* private window: not remembered */ }
+  };
+  const chatGroups = groups.filter((g) => g.total > 1);
   const rows = groups.flatMap((g) => g.rows); // the order on screen, so previous/next follows it
   const at = rows.findIndex((r) => r.id === open);
   const current = all.find((r) => r.id === open);
@@ -92,8 +106,8 @@ export function EvalResultsView({ st, chats }: { st: EvalStatus; chats: boolean 
   const recentButton = (
     <span className="inline-flex flex-wrap items-center gap-2">
       <Button onClick={() => !recent.isPending && recent.mutate()} title="Uses the judge, within the monthly cap">{recent.isPending ? "Starting…" : `Score last 20 ${noun}s`}</Button>
-      {recent.data && <span className="text-[12px] text-ink-3">{recent.data.started ? `Scoring ${recent.data.started}…` : `No unscored ${noun}s found.`}</span>}
-      {recent.isError && <span className="text-[12px] text-critical">{(recent.error as Error).message}</span>}
+      {recent.data && <span className="text-[13px] text-ink-3">{recent.data.started ? `Scoring ${recent.data.started}…` : `No unscored ${noun}s found.`}</span>}
+      {recent.isError && <span className="text-[13px] text-critical">{(recent.error as Error).message}</span>}
     </span>
   );
   if (!all.length) {
@@ -116,9 +130,9 @@ export function EvalResultsView({ st, chats }: { st: EvalStatus; chats: boolean 
           <div>
             <div className="flex items-baseline gap-2">
               <span className={`num text-[34px] font-semibold leading-9 tracking-[-0.02em] ${d.score != null && d.score < st.settings.threshold ? "text-critical" : "text-ink"}`}>{d.score == null ? "–" : Math.round(d.score)}</span>
-              <span className="text-[12px] text-ink-3">average · pass mark {st.settings.threshold}</span>
+              <span className="text-[13px] text-ink-3">average · pass mark {st.settings.threshold}</span>
             </div>
-            <p className="mt-2 text-[13px] text-ink-2">{d.n ? <>{passed} of {d.n} {noun}{d.n === 1 ? "" : "s"} passed{d.failed > 0 && <>, <span className="font-medium text-critical">{d.failed} failed</span></>}</> : `No ${noun} could be scored`}</p>
+            <p className="mt-2 text-[14px] text-ink-2">{d.n ? <>{passed} of {d.n} {noun}{d.n === 1 ? "" : "s"} passed{d.failed > 0 && <>, <span className="font-medium text-critical">{d.failed} failed</span></>}</> : `No ${noun} could be scored`}</p>
           </div>
           {d.days.length > 1 && <Days days={d.days} threshold={st.settings.threshold} />}
         </div>
@@ -129,7 +143,7 @@ export function EvalResultsView({ st, chats }: { st: EvalStatus; chats: boolean 
             return (
               <li key={c.id}>
                 <button onClick={() => { setCheck(on ? "" : c.id); setShow("all"); }} disabled={!bad} aria-pressed={on} title={bad ? `Show the ${noun}s with this problem` : undefined}
-                  className={`flex w-full items-center gap-4 rounded-md px-2.5 py-2 text-left text-[12.5px] ${on ? "bg-accent-soft" : bad ? "hover:bg-hover" : ""}`}>
+                  className={`flex w-full items-center gap-4 rounded-md px-2.5 py-2 text-left text-[13.5px] ${on ? "bg-subtle" : bad ? "hover:bg-hover" : ""}`}>
                   <span className="w-40 shrink-0 truncate text-ink max-sm:w-32">{c.name}</span>
                   <span className="flex h-1.5 min-w-10 flex-1 gap-px overflow-hidden rounded-full bg-subtle">
                     {([["bg-critical", c.fail], ["bg-accent", c.partial], ["bg-line-strong", c.pass]] as const).map(([cls, v]) => v > 0 && <span key={cls} className={cls} style={{ width: `${(v / (n || 1)) * 100}%` }} />)}
@@ -153,25 +167,32 @@ export function EvalResultsView({ st, chats }: { st: EvalStatus; chats: boolean 
             </select>
           )}
           {check && (
-            <button onClick={() => setCheck("")} className="inline-flex h-7 items-center gap-1.5 rounded-md bg-accent-soft px-2.5 text-[12px] font-medium text-accent">
+            <button onClick={() => setCheck("")} className="inline-flex h-7 items-center gap-1.5 rounded-md bg-subtle px-2.5 text-[13px] font-medium text-ink">
               {d.checks.find((c) => c.id === check)?.name} <Icon.close size={11} />
             </button>
           )}
-          <span className="ml-auto">{recentButton}</span>
+          <span className="ml-auto inline-flex flex-wrap items-center gap-2">
+            {chatGroups.length > 1 && !filtering && (
+              <Button onClick={() => toggle(chatGroups, !chatGroups.some(isOpen))}>{chatGroups.some(isOpen) ? "Close all chats" : "Open all chats"}</Button>
+            )}
+            {recentButton}
+          </span>
         </div>
         {!rows.length ? <div className="rounded-xl border border-line"><Empty title={show === "look" ? "Nothing needs a look" : "Nothing matches"} /></div> : (
           <ul className="divide-y divide-line/70 overflow-hidden rounded-xl border border-line">
             {groups.map((g) => g.total < 2 ? <li key={g.key}><Row r={g.rows[0]} chats={chats} active={g.rows[0].id === open} onOpen={() => setOpen(g.rows[0].id)} /></li> : (
               <li key={g.key}>
-                <GroupHead g={g} />
-                <ul className="mb-2 ml-5 border-l-2 border-line">
-                  {g.rows.map((r) => <li key={r.id}><Row r={r} chats={chats} active={r.id === open} onOpen={() => setOpen(r.id)} /></li>)}
-                </ul>
+                <GroupHead g={g} open={isOpen(g)} toggle={() => toggle([g], !isOpen(g))} />
+                {isOpen(g) && (
+                  <ul className="mb-2 ml-5 border-l-2 border-line">
+                    {g.rows.map((r) => <li key={r.id}><Row r={r} chats={chats} active={r.id === open} onOpen={() => setOpen(r.id)} /></li>)}
+                  </ul>
+                )}
               </li>
             ))}
           </ul>
         )}
-        {all.length >= 200 && <p className="mt-2 text-[12px] text-ink-3">The latest 200 are listed. Pick a shorter time range to see older ones.</p>}
+        {all.length >= 200 && <p className="mt-2 text-[13px] text-ink-3">The latest 200 are listed. Pick a shorter time range to see older ones.</p>}
       </div>
 
       {current && (
@@ -190,16 +211,34 @@ export function EvalResultsView({ st, chats }: { st: EvalStatus; chats: boolean 
   );
 }
 
-/** Above answers that came from one chat: how many, and how the chat went as a whole. */
-function GroupHead({ g }: { g: Group }) {
+/** Above answers that came from one chat: how many, and how the chat went as a whole. Closed, it also says what was asked and how the answers did. */
+function GroupHead({ g, open, toggle }: { g: Group; open: boolean; toggle: () => void }) {
   const r = g.rows[g.rows.length - 1];
   const chat = r.chat && ms(r.chat.run_start) >= ms(g.rows[0].run_start) ? r.chat : null;
+  const failed = g.rows.filter((x) => x.status === "done" && !x.passed).length;
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 px-4 pb-1 pt-3 text-[12px] text-ink-3">
-      <span className="font-medium text-ink-2">One chat, {g.rows.length < g.total ? `${g.rows.length} of ${g.total}` : g.total} questions</span>
-      {chat ? <Link to={pp(evalPath(chat.id))} className="hover:text-ink">Whole chat: <span className={`num font-medium ${chat.passed ? "text-good" : "text-critical"}`}>{Math.round(chat.score)}</span> →</Link>
-        : <span title="A chat is scored as a whole after 15 quiet minutes">Whole chat: not scored yet</span>}
-      <Link to={pp(`/threads/${encodeURIComponent(g.thread)}`)} className="ml-auto hover:text-ink">Open chat →</Link>
+    <div className={`flex items-start gap-x-3 px-4 pt-3 text-[13px] text-ink-3 ${open ? "pb-1" : "pb-3"}`}>
+      <button onClick={toggle} aria-expanded={open} className="group flex min-w-0 flex-1 items-start gap-2 text-left">
+        <Icon.chevronRight size={13} className={`mt-[3px] shrink-0 transition-transform group-hover:text-ink ${open ? "rotate-90" : ""}`} />
+        <span className="min-w-0">
+          <span className="font-medium text-ink-2 group-hover:text-ink">One chat, {g.rows.length < g.total ? `${g.rows.length} of ${g.total}` : g.total} questions</span>
+          {!open && (
+            <>
+              <span className="mt-0.5 block truncate text-[14px] font-medium text-ink">{g.rows[0].question || "—"}</span>
+              <span className="mt-0.5 flex flex-wrap gap-x-3 text-[13px]">
+                <span className="num">Scores {g.rows.map((x, i) => <span key={x.id}>{i > 0 && ", "}<span className={x.status !== "done" ? "" : x.passed ? "text-good" : "text-critical"}>{x.status === "done" ? Math.round(x.score) : "–"}</span></span>)}</span>
+                {failed > 0 && <span className="font-medium text-critical">{failed} failed</span>}
+              </span>
+            </>
+          )}
+        </span>
+      </button>
+      <span className="flex shrink-0 flex-wrap justify-end gap-x-3">
+        {chat ? <Link to={pp(evalPath(chat.id))} className="hover:text-ink">Whole chat: <span className={`num font-medium ${chat.passed ? "text-good" : "text-critical"}`}>{Math.round(chat.score)}</span> →</Link>
+          : <span className="max-sm:hidden" title="A chat is scored as a whole after 15 quiet minutes">Whole chat: not scored yet</span>}
+        <Link to={pp(`/threads/${encodeURIComponent(g.thread)}`)} className="hover:text-ink">Open chat →</Link>
+        {!open && <span className="max-sm:hidden"><Time value={r.run_start} /></span>}
+      </span>
     </div>
   );
 }
@@ -208,17 +247,17 @@ function Row({ r, chats, active, onOpen }: { r: EvalResult; chats: boolean; acti
   const problems = r.checks.filter((c) => isProblem(c.result));
   const turns = chats ? r.turns?.length : 0;
   return (
-      <button onClick={onOpen} className={`flex w-full items-start gap-4 px-4 py-3 text-left ${active ? "bg-accent-soft/60" : "hover:bg-hover"}`}>
+      <button onClick={onOpen} className={`flex w-full items-start gap-4 px-4 py-3 text-left ${active ? "bg-subtle" : "hover:bg-hover"}`}>
         <span className={`num w-8 shrink-0 text-[16px] font-semibold leading-5 ${r.status !== "done" ? "text-ink-3" : r.passed ? "text-good" : "text-critical"}`}>{r.status === "done" ? Math.round(r.score) : "–"}</span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13px] font-medium leading-5 text-ink">{r.question || "—"}</span>
-          <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[12px] text-ink-3">
+          <span className="block truncate text-[14px] font-medium leading-5 text-ink">{r.question || "—"}</span>
+          <span className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] text-ink-3">
             {r.status !== "done" ? <span className="truncate">{r.summary}</span> : problems.length ? problems.map((c) => (
               <span key={c.id} className={MARK[c.result].cls}>{c.name}: {MARK[c.result].text.toLowerCase()}</span>
             )) : <span>No problems found</span>}
           </span>
         </span>
-        <span className="shrink-0 text-right text-[12px] leading-5 text-ink-3 max-sm:hidden">
+        <span className="shrink-0 text-right text-[13px] leading-5 text-ink-3 max-sm:hidden">
           <span className="flex items-center justify-end gap-3">
             <span className="flex items-center gap-1" aria-hidden>{r.checks.map((c) => <span key={c.id} title={`${c.name}: ${MARK[c.result].text}`} className={`size-2 rounded-[2px] ${DOT[c.result]}`} />)}</span>
             <Time value={r.run_start} />
@@ -232,7 +271,7 @@ function Row({ r, chats, active, onOpen }: { r: EvalResult; chats: boolean; acti
 function Days({ days, threshold }: { days: EvalResults["days"]; threshold: number }) {
   const label = (d: string) => new Date(`${d}T12:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" });
   return (
-    <div style={{ maxWidth: days.length * 36 }} className="min-w-20">
+    <div style={{ maxWidth: days.length * 36 }} className="min-w-28">
       <div className="relative flex h-16 items-end gap-1" role="img" aria-label={`Average score per day: ${days.map((d) => `${label(d.day)} ${Math.round(d.score)}`).join(", ")}`}>
         <span className="absolute inset-x-0 border-t border-dashed border-line-strong" style={{ bottom: `${threshold}%` }} />
         {days.map((d) => (
@@ -241,7 +280,7 @@ function Days({ days, threshold }: { days: EvalResults["days"]; threshold: numbe
           </span>
         ))}
       </div>
-      <div className="num mt-1.5 flex justify-between text-[11px] text-ink-3"><span>{label(days[0].day)}</span><span>{label(days[days.length - 1].day)}</span></div>
+      <div className="num mt-1.5 flex justify-between whitespace-nowrap text-[12px] text-ink-3"><span>{label(days[0].day)}</span><span>{label(days[days.length - 1].day)}</span></div>
     </div>
   );
 }

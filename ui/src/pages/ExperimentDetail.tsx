@@ -110,22 +110,22 @@ export function ExperimentDetail() {
   return (
     <div className="space-y-6">
       <div>
-        <nav className="mb-2 text-[12.5px] text-ink-3"><Link to={pp("/experiments")} className="hover:text-ink">Experiments</Link> /</nav>
+        <nav className="mb-2 text-[13.5px] text-ink-3"><Link to={pp("/experiments")} className="hover:text-ink">Experiments</Link> /</nav>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <h1 className="text-[15px] font-semibold tracking-[-0.01em]">{e.name}</h1>
+          <h1 className="text-[16px] font-semibold tracking-[-0.01em]">{e.name}</h1>
           {e.status === "running"
-            ? <span className="inline-flex items-center gap-1.5 text-[12.5px] text-accent"><LiveDot /> running</span>
-            : <span className={`text-[12.5px] ${e.status === "failed" ? "text-critical" : "text-ink-3"}`}>{e.status}</span>}
+            ? <span className="inline-flex items-center gap-1.5 text-[13.5px] text-accent"><LiveDot /> running</span>
+            : <span className={`text-[13.5px] ${e.status === "failed" ? "text-critical" : "text-ink-3"}`}>{e.status}</span>}
           <div className="ml-auto flex items-center gap-2">
             {queued > 0 && (
-              <button onClick={() => cancel.mutate()} className="h-7 rounded-md border border-line px-2.5 text-[12.5px] text-ink-2 hover:border-critical/50 hover:text-critical">
+              <button onClick={() => cancel.mutate()} className="h-7 rounded-md border border-line px-2.5 text-[13.5px] text-ink-2 hover:border-critical/50 hover:text-critical">
                 Cancel {queued} queued
               </button>
             )}
             {judgeStatus.data?.configured && e.jobs.some((j) => j.status === "done") && (
               <button onClick={() => rejudge.mutate()} disabled={rejudge.isPending}
                 title={`Judge every answer again with ${judgeStatus.data.model} (e.g. after changing the judge model or rules)`}
-                className="h-7 rounded-md border border-line px-2.5 text-[12.5px] text-ink-2 hover:border-line-strong hover:text-ink disabled:opacity-50">
+                className="h-7 rounded-md border border-line px-2.5 text-[13.5px] text-ink-2 hover:border-line-strong hover:text-ink disabled:opacity-50">
                 {rejudge.isPending ? "Queuing…" : "Judge again"}
               </button>
             )}
@@ -133,12 +133,12 @@ export function ExperimentDetail() {
               if (e.config.tool_mode === "live" && !confirm("This experiment runs every tool for real. Running it again changes live data and can contact people again. Continue?")) return;
               again.mutate(e);
             }} disabled={again.isPending}
-              className="h-7 rounded-md border border-line px-2.5 text-[12.5px] text-ink-2 hover:border-line-strong hover:text-ink disabled:opacity-50">
+              className="h-7 rounded-md border border-line px-2.5 text-[13.5px] text-ink-2 hover:border-line-strong hover:text-ink disabled:opacity-50">
               {again.isPending ? "Starting…" : "Run again"}
             </button>
           </div>
         </div>
-        <div className="num mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-ink-3">
+        <div className="num mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13.5px] text-ink-3">
           <span>{e.agent}</span>
           <span>{e.sources.length} run{e.sources.length === 1 ? "" : "s"} × {e.config.variants.length} variant{e.config.variants.length === 1 ? "" : "s"}{e.config.repeats > 1 ? ` × ${e.config.repeats}` : ""}</span>
           <span className={e.config.tool_mode === "live" ? "font-medium text-critical" : ""}>
@@ -157,14 +157,14 @@ export function ExperimentDetail() {
       {queued > 0 && conn.state !== "ready" && !conn.loading && <ConnectionBanner state={conn.state} compact />}
       {queued > 0 && conn.state === "ready" && e.config.tool_mode === "live"
         && !conn.runners.some((r) => r.live_agents == null || r.live_agents.includes(e.agent)) && (
-        <div className="flex items-center gap-2 rounded-lg border border-line px-3.5 py-2 text-[12.5px]">
+        <div className="flex items-center gap-2 rounded-lg border border-line px-3.5 py-2 text-[13.5px]">
           <span className="size-2 rounded-full bg-[#eda100]" />
           <span className="font-medium">Waiting for a live connection</span>
           <span className="text-ink-3">— live replays use the app's database connection, which it opens when it runs <span className="font-mono">{e.agent}</span>. This starts automatically after the app's next chat or email.</span>
         </div>
       )}
       {judgeStatus.data && !judgeStatus.data.configured && (
-        <div className="rounded-lg border border-line px-3.5 py-2 text-[12.5px]">
+        <div className="rounded-lg border border-line px-3.5 py-2 text-[13.5px]">
           <span className="font-medium">AI judge is off</span>
           <span className="text-ink-3"> — the original isn't necessarily right, so a judge model compares the answers for quality.
             {" "}<Link to={pp("/settings?s=model")} className="text-accent hover:underline">Add a model key in Settings</Link>. Meanwhile, open a replay and mark which answer is better yourself.</span>
@@ -174,9 +174,9 @@ export function ExperimentDetail() {
       {/* Scorecards: the original next to each variant. */}
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         <div className="rounded-xl border border-line bg-panel px-4 py-3.5">
-          <div className="text-[12px] font-medium text-ink-3">Original runs</div>
-          <div className="mt-0.5 text-[13.5px] font-medium">Baseline</div>
-          <dl className="num mt-3 space-y-1.5 text-[12.5px]">
+          <div className="text-[13px] font-medium text-ink-3">Original runs</div>
+          <div className="mt-0.5 text-[14.5px] font-medium">Baseline</div>
+          <dl className="num mt-3 space-y-1.5 text-[13.5px]">
             <Row k="Avg cost" v={fmtCost(baseCost)} />
             <Row k="Avg time" v={fmtDuration(baseTime)} />
             <Row k="Avg tool calls" v={avg(e.sources.map((s) => s.metrics.tool_calls ?? 0)).toFixed(1)} />
@@ -186,11 +186,11 @@ export function ExperimentDetail() {
       </div>
 
       <section>
-        <h2 className="mb-2 text-[13px] font-semibold">Every replay <span className="font-normal text-ink-3">— click one to compare it with its original</span></h2>
+        <h2 className="mb-2 text-[14px] font-semibold">Every replay <span className="font-normal text-ink-3">— click one to compare it with its original</span></h2>
         <div className="overflow-x-auto rounded-xl border border-line">
           <table className="w-full min-w-[720px] border-separate border-spacing-0">
             <thead>
-              <tr className="bg-panel text-[11.5px] text-ink-3">
+              <tr className="bg-panel text-[12.5px] text-ink-3">
                 <th className="border-b border-line px-4 py-2 text-left font-medium">Original run</th>
                 {e.config.variants.map((v) => (
                   <th key={v.name} className="border-b border-line px-3 py-2 text-left font-medium">
@@ -204,10 +204,10 @@ export function ExperimentDetail() {
                 <tr key={s.trace_id}>
                   <td className="w-[36%] max-w-0 border-b border-line/70 px-4 py-2.5 align-top">
                     <div className="flex items-baseline gap-2">
-                      <span className="num text-[11.5px] text-ink-3">{sourceIndex.get(s.trace_id)}</span>
-                      <Link to={pp(`/traces/${s.trace_id}`)} className="truncate text-[13px] hover:underline" title={s.input_text}>{s.input_text || s.name}</Link>
+                      <span className="num text-[12.5px] text-ink-3">{sourceIndex.get(s.trace_id)}</span>
+                      <Link to={pp(`/traces/${s.trace_id}`)} className="truncate text-[14px] hover:underline" title={s.input_text}>{s.input_text || s.name}</Link>
                     </div>
-                    <div className="num mt-0.5 pl-5 text-[11.5px] text-ink-3">{s.metrics.tool_calls ?? 0} tools · {fmtDuration(s.metrics.duration_ms)} · {fmtCost(s.metrics.cost_usd)}</div>
+                    <div className="num mt-0.5 pl-5 text-[12.5px] text-ink-3">{s.metrics.tool_calls ?? 0} tools · {fmtDuration(s.metrics.duration_ms)} · {fmtCost(s.metrics.cost_usd)}</div>
                   </td>
                   {e.config.variants.map((v) => (
                     <td key={v.name} className="border-b border-line/70 px-3 py-2.5 align-top">
@@ -227,9 +227,9 @@ export function ExperimentDetail() {
 
       {open && (
         <Drawer onClose={() => setOpen(null)} href={open.result_trace_id ? pp(`/compare?a=${open.source_trace_id}&b=${open.result_trace_id}`) : undefined}
-          title={<span>Original vs <span className="font-mono text-[12.5px]">{open.variant}</span>{open.repeat ? ` · repeat ${open.repeat + 1}` : ""}</span>}>
+          title={<span>Original vs <span className="font-mono text-[13.5px]">{open.variant}</span>{open.repeat ? ` · repeat ${open.repeat + 1}` : ""}</span>}>
           {open.status === "error" ? (
-            <div className="rounded-md border border-critical/30 p-4 font-mono text-[12px] text-critical">{open.error || "Replay failed"}</div>
+            <div className="rounded-md border border-critical/30 p-4 font-mono text-[13px] text-critical">{open.error || "Replay failed"}</div>
           ) : open.result_trace_id ? (
             <>
               <QualityPanel job={e.jobs.find((j) => j.id === open.id) ?? open} variant={open.variant}
@@ -255,24 +255,24 @@ function Scorecard({ r, best, baseCost, baseTime }: { r: VariantResult; best: bo
   return (
     <div className={`rounded-xl border bg-bg px-4 py-3.5 ${best ? "border-[#eda100]/60 shadow-[0_0_0_3px_rgb(237_161_0/0.12)]" : "border-line"}`}>
       <div className="flex items-center gap-2">
-        <span className="truncate font-mono text-[13px] font-medium">{r.name}</span>
-        {best && <span className="shrink-0 rounded bg-[#eda100]/15 px-1.5 py-0.5 text-[10.5px] font-semibold text-[#9a6700] dark:text-[#f0b440]"><span className="inline-flex items-center gap-1"><Icon.star size={12} className="" /> Best answers</span></span>}
+        <span className="truncate font-mono text-[14px] font-medium">{r.name}</span>
+        {best && <span className="shrink-0 rounded bg-[#eda100]/15 px-1.5 py-0.5 text-[12px] font-semibold text-[#9a6700] dark:text-[#f0b440]"><span className="inline-flex items-center gap-1"><Icon.star size={12} className="" /> Best answers</span></span>}
       </div>
 
       {/* 1 · is the answer better? */}
       <div className="mt-3">
         <div className="flex items-baseline justify-between">
-          <span className="text-[12px] font-medium">Answers vs original</span>
-          <span className={`num text-[15px] font-semibold ${net == null ? "text-ink-3" : net > 0 ? "text-good" : net < 0 ? "text-critical" : "text-ink-2"}`}>
-            {net == null ? <span className="text-[12px] font-normal">{r.pending ? "running…" : "not judged yet"}</span>
+          <span className="text-[13px] font-medium">Answers vs original</span>
+          <span className={`num text-[16px] font-semibold ${net == null ? "text-ink-3" : net > 0 ? "text-good" : net < 0 ? "text-critical" : "text-ink-2"}`}>
+            {net == null ? <span className="text-[13px] font-normal">{r.pending ? "running…" : "not judged yet"}</span>
               : net > 0 ? "Better" : net < 0 ? "Worse" : "About the same"}
           </span>
         </div>
         <QualityBar counts={r.quality} total={r.jobs.length} className="mt-1.5" />
-        <div className="mt-1.5">{judged > 0 ? <QualityLegend counts={r.quality} /> : <span className="text-[11.5px] text-ink-3">Open a replay to judge it yourself</span>}</div>
+        <div className="mt-1.5">{judged > 0 ? <QualityLegend counts={r.quality} /> : <span className="text-[12.5px] text-ink-3">Open a replay to judge it yourself</span>}</div>
         {r.criteria && (
-          <table className="num mt-2.5 w-full text-[12px]">
-            <thead><tr className="text-[11px] text-ink-3"><th className="text-left font-normal" /><th className="w-16 text-right font-normal">Original</th><th className="w-16 text-right font-normal">This</th></tr></thead>
+          <table className="num mt-2.5 w-full text-[13px]">
+            <thead><tr className="text-[12px] text-ink-3"><th className="text-left font-normal" /><th className="w-16 text-right font-normal">Original</th><th className="w-16 text-right font-normal">This</th></tr></thead>
             <tbody>
               {CRITERIA.filter(([k]) => r.criteria!.new[k] != null).map(([k, label]) => {
                 const o = r.criteria!.original[k] ?? 0, n = r.criteria!.new[k] ?? 0;
@@ -290,29 +290,29 @@ function Scorecard({ r, best, baseCost, baseTime }: { r: VariantResult; best: bo
       </div>
 
       {/* 2 · cost and speed */}
-      <dl className="num mt-3 space-y-1.5 border-t border-line/70 pt-2.5 text-[12.5px]">
+      <dl className="num mt-3 space-y-1.5 border-t border-line/70 pt-2.5 text-[13.5px]">
         <Row k="Avg cost" v={r.cost == null ? "—" : !r.cost ? <span className="text-ink-3" title="imagent has no price for this model">not priced</span>
-          : <>{fmtCost(r.cost)} <span className="text-[11.5px]"><Delta base={baseCost} value={r.cost} /></span></>} />
-        <Row k="Avg time" v={r.time == null ? "—" : <>{fmtDuration(r.time)} <span className="text-[11.5px]"><Delta base={baseTime} value={r.time} /></span></>} />
+          : <>{fmtCost(r.cost)} <span className="text-[12.5px]"><Delta base={baseCost} value={r.cost} /></span></>} />
+        <Row k="Avg time" v={r.time == null ? "—" : <>{fmtDuration(r.time)} <span className="text-[12.5px]"><Delta base={baseTime} value={r.time} /></span></>} />
       </dl>
 
       {/* 3 · did it behave the same? (not a quality score) */}
       <div className="mt-3 border-t border-line/70 pt-2.5">
-        <div className="flex items-baseline justify-between text-[12px]">
+        <div className="flex items-baseline justify-between text-[13px]">
           <span className="text-ink-3" title="How closely the replay followed the original: same tools, similar answer. Different isn't worse.">Behaviour vs original</span>
           <span className="num text-ink-2">{rate == null ? "—" : `${Math.round(rate * 100)}% same`}</span>
         </div>
         <VerdictBar counts={r.counts} total={r.jobs.length} className="mt-1.5 !h-1.5" />
         <div className="mt-1"><VerdictLegend counts={r.counts} /></div>
-        <dl className="num mt-1.5 space-y-1 text-[12px]">
+        <dl className="num mt-1.5 space-y-1 text-[13px]">
           <Row k="Same tools called" v={r.toolMatch == null ? "—" : fmtPct(r.toolMatch)} />
           {r.missing.length > 0 && (
-            <Row k="Skipped tools" v={<span className="font-mono text-[11.5px] text-ink-2">{r.missing.map(([t, n]) => `${t}${n > 1 ? ` ×${n}` : ""}`).join(", ")}</span>} />
+            <Row k="Skipped tools" v={<span className="font-mono text-[12.5px] text-ink-2">{r.missing.map(([t, n]) => `${t}${n > 1 ? ` ×${n}` : ""}`).join(", ")}</span>} />
           )}
         </dl>
       </div>
 
-      <div className="mt-3 border-t border-line/70 pt-2.5 text-[12px]">
+      <div className="mt-3 border-t border-line/70 pt-2.5 text-[13px]">
         <div className="mb-1 text-ink-3">Models</div>
         {r.v.model && <div className="flex items-center gap-1.5"><span className="text-ink-3">All agents</span><span className="ml-auto font-mono">{short(r.v.model)}</span></div>}
         {per.map(([agent, m]) => (
@@ -344,17 +344,17 @@ function QualityPanel({ job, variant, onSaved }: { job: ExperimentJob; variant: 
   const opts: [Better, string][] = [["original", "Original is better"], ["tie", "About the same"], ["new", `${variant} is better`]];
   return (
     <section className="mb-5 rounded-xl border border-line px-4 py-3.5">
-      <h3 className="text-[13px] font-semibold">Which answer is better?</h3>
+      <h3 className="text-[14px] font-semibold">Which answer is better?</h3>
       {j?.better ? (
-        <div className="mt-2 text-[12.5px]">
+        <div className="mt-2 text-[13.5px]">
           <span className={`inline-flex items-center gap-1.5 font-medium ${BETTER[j.better].cls}`}>
             <span className={`size-1.5 rounded-full ${BETTER[j.better].dot}`} />
             AI judge: {j.better === "new" ? `${variant} is better` : j.better === "original" ? "the original is better" : "about the same"}
           </span>
-          <span className="ml-2 font-mono text-[11px] text-ink-3">{j.model}{j.cost ? ` · ${fmtCost(j.cost)}` : ""}</span>
+          <span className="ml-2 font-mono text-[12px] text-ink-3">{j.model}{j.cost ? ` · ${fmtCost(j.cost)}` : ""}</span>
           {j.reason && <p className="mt-1 text-ink-2">{j.reason}</p>}
           {j.scores?.original && j.scores?.new && (
-            <div className="num mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[12px] text-ink-3">
+            <div className="num mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-ink-3">
               {CRITERIA.filter(([k]) => j.scores!.new![k] != null).map(([k, label]) => (
                 <span key={k}>{label}: <span className="text-ink-2">{j.scores!.original![k]}</span> → <span className="font-medium text-ink">{j.scores!.new![k]}</span></span>
               ))}
@@ -362,17 +362,17 @@ function QualityPanel({ job, variant, onSaved }: { job: ExperimentJob; variant: 
           )}
         </div>
       ) : j?.error ? (
-        <p className="mt-2 text-[12.5px] text-critical">The judge couldn't score this one: {j.error}</p>
+        <p className="mt-2 text-[13.5px] text-critical">The judge couldn't score this one: {j.error}</p>
       ) : (
-        <p className="mt-2 text-[12.5px] text-ink-3">Not judged by AI{job.score ? " yet" : ""}. You can decide below.</p>
+        <p className="mt-2 text-[13.5px] text-ink-3">Not judged by AI{job.score ? " yet" : ""}. You can decide below.</p>
       )}
 
       <div className="mt-3 border-t border-line/70 pt-3">
-        <div className="mb-1.5 text-[12px] text-ink-3">Your verdict {mine ? "(overrides the AI judge)" : ""}</div>
+        <div className="mb-1.5 text-[13px] text-ink-3">Your verdict {mine ? "(overrides the AI judge)" : ""}</div>
         <div className="flex flex-wrap items-center gap-1.5">
           {opts.map(([b, label]) => (
             <button key={b} onClick={() => save.mutate(mine === b ? null : b)} disabled={save.isPending}
-              className={`h-7 rounded-md border px-2.5 text-[12.5px] ${mine === b ? `border-current font-medium ${BETTER[b].cls} bg-subtle` : "border-line text-ink-2 hover:border-line-strong hover:text-ink"}`}>
+              className={`h-7 rounded-md border px-2.5 text-[13.5px] ${mine === b ? `border-current font-medium ${BETTER[b].cls} bg-subtle` : "border-line text-ink-2 hover:border-line-strong hover:text-ink"}`}>
               {label}
             </button>
           ))}
@@ -385,24 +385,24 @@ function QualityPanel({ job, variant, onSaved }: { job: ExperimentJob; variant: 
 }
 
 function JobChip({ job, base, onOpen }: { job: ExperimentJob; base: { cost_usd?: number; duration_ms?: number }; onOpen: () => void }) {
-  if (job.status === "queued") return <span className="rounded-md border border-dashed border-line px-2 py-1 text-[12px] text-ink-3">queued</span>;
-  if (job.status === "running") return <span className="inline-flex items-center gap-1.5 rounded-md border border-accent/30 px-2 py-1 text-[12px] text-accent"><LiveDot /> running</span>;
+  if (job.status === "queued") return <span className="rounded-md border border-dashed border-line px-2 py-1 text-[13px] text-ink-3">queued</span>;
+  if (job.status === "running") return <span className="inline-flex items-center gap-1.5 rounded-md border border-accent/30 px-2 py-1 text-[13px] text-accent"><LiveDot /> running</span>;
   if (job.status === "error") {
-    return <button onClick={onOpen} className="max-w-56 truncate rounded-md border border-critical/30 px-2 py-1 text-left text-[12px] text-critical hover:bg-critical/5" title={job.error}>failed · {job.error.split(":")[0] || "error"}</button>;
+    return <button onClick={onOpen} className="max-w-56 truncate rounded-md border border-critical/30 px-2 py-1 text-left text-[13px] text-critical hover:bg-critical/5" title={job.error}>failed · {job.error.split(":")[0] || "error"}</button>;
   }
   const s = job.score;
-  if (!s) return <span className="rounded-md border border-line px-2 py-1 text-[12px] text-ink-3">scoring…</span>;
+  if (!s) return <span className="rounded-md border border-line px-2 py-1 text-[13px] text-ink-3">scoring…</span>;
   const q = quality(job);
   const v = q ? BETTER[q] : null;
   const cheaper = base.cost_usd ? s.metrics.cost_usd < base.cost_usd * 0.995 : false;
   return (
     <button onClick={onOpen} className="rounded-md border border-line px-2 py-1 text-left hover:border-line-strong hover:bg-hover"
       title={`${VERDICT[s.verdict].label}${s.missing_tools.length ? ` · skipped ${s.missing_tools.join(", ")}` : ""} — click to compare`}>
-      <span className={`flex items-center gap-1.5 text-[12px] font-medium ${v ? v.cls : "text-ink-3"}`}>
+      <span className={`flex items-center gap-1.5 text-[13px] font-medium ${v ? v.cls : "text-ink-3"}`}>
         <span className={`size-1.5 rounded-full ${v ? v.dot : "bg-ink-3/30"}`} />
         {v ? v.label : job.judgement?.error ? "judge failed" : "not judged"}{job.review ? " ✓" : ""}
       </span>
-      <span className="num block text-[11px] text-ink-3">
+      <span className="num block text-[12px] text-ink-3">
         {fmtDuration(s.metrics.duration_ms)} · <span className={cheaper && s.metrics.cost_usd ? "text-good" : ""}>{fmtRunCost(s.metrics.cost_usd, fmtCost)}</span>
       </span>
     </button>

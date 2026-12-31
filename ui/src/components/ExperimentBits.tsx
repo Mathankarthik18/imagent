@@ -21,7 +21,7 @@ export function VerdictBar({ counts, total, className = "" }: { counts: VerdictC
 
 export function VerdictLegend({ counts, pending = 0 }: { counts: VerdictCounts; pending?: number }) {
   return (
-    <span className="num inline-flex flex-wrap gap-x-2.5 text-[11.5px] text-ink-3">
+    <span className="num inline-flex flex-wrap gap-x-2.5 text-[12.5px] text-ink-3">
       {VERDICT_ORDER.filter((v) => counts[v]).map((v) => (
         <span key={v} className="inline-flex items-center gap-1"><span className={`size-1.5 rounded-full ${BAR[v]}`} />{counts[v]} {LABEL[v]}</span>
       ))}
@@ -80,10 +80,10 @@ const CONN: Record<Connection, { dot: string; title: string; hint: React.ReactNo
 export function ConnectionBanner({ state, hosts, compact = false }: { state: Connection; hosts?: string[]; compact?: boolean }) {
   const c = CONN[state];
   return (
-    <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-line px-3.5 ${compact ? "py-2" : "py-2.5"} text-[12.5px]`}>
+    <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-line px-3.5 ${compact ? "py-2" : "py-2.5"} text-[13.5px]`}>
       <span className="inline-flex items-center gap-2 font-medium"><span className={`size-2 rounded-full ${c.dot}`} />{c.title}</span>
       <span className="text-ink-3">{c.hint}</span>
-      {hosts && hosts.length > 0 && <span className="ml-auto font-mono text-[11.5px] text-ink-3">{hosts.join(", ")}</span>}
+      {hosts && hosts.length > 0 && <span className="ml-auto font-mono text-[12.5px] text-ink-3">{hosts.join(", ")}</span>}
     </div>
   );
 }
@@ -120,7 +120,7 @@ export function QualityBar({ counts, total, className = "" }: { counts: QualityC
 
 export function QualityLegend({ counts }: { counts: QualityCounts }) {
   return (
-    <span className="num inline-flex flex-wrap gap-x-2.5 text-[11.5px] text-ink-3">
+    <span className="num inline-flex flex-wrap gap-x-2.5 text-[12.5px] text-ink-3">
       {(["new", "tie", "original"] as Better[]).map((b) => (
         <span key={b} className="inline-flex items-center gap-1"><span className={`size-1.5 rounded-full ${QBAR[b]}`} />{counts[b]} {QLABEL[b]}</span>
       ))}

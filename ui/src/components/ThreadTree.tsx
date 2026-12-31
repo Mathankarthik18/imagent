@@ -72,17 +72,17 @@ export function ThreadTreePanel({ threadId, project, tick, onOpenTrace, height =
           <div className="flex shrink-0 items-center gap-3 border-b border-line px-3 py-1.5">
             {!player.on && (
               <button onClick={() => { setMain("flow"); player.start(); }} title="Play the thread back as it happened"
-                className="inline-flex h-7 items-center gap-1.5 rounded-md bg-ink px-2.5 text-[12px] font-medium text-bg"><Icon.play size={11} /> Replay</button>
+                className="inline-flex h-7 items-center gap-1.5 rounded-md bg-ink px-2.5 text-[13px] font-medium text-bg"><Icon.play size={11} /> Replay</button>
             )}
             {!player.on && sel && <ThreadTryModel spans={spans} sel={sel} />}
-            {q.data.truncated && <span className="text-[12px] text-ink-3">Showing the first 5,000 spans.</span>}
-            <span className="ml-auto hidden text-[11.5px] text-ink-3 lg:inline"><kbd>[</kbd> <kbd>]</kbd> step through</span>
+            {q.data.truncated && <span className="text-[13px] text-ink-3">Showing the first 5,000 spans.</span>}
+            <span className="ml-auto hidden text-[12.5px] text-ink-3 lg:inline"><kbd>[</kbd> <kbd>]</kbd> step through</span>
           </div>
           {main === "steps" && !player.on && (
             <div className="flex h-8 shrink-0 items-center gap-2 border-b border-line px-3">
-              <span className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-ink-3">Steps</span>
-              <span className="text-[12px] text-ink-3">· full tree with timings</span>
-              <button onClick={() => setMain("flow")} className="ml-auto rounded px-2 py-0.5 text-[12px] text-ink-2 hover:bg-subtle hover:text-ink">← Back to flow</button>
+              <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-ink-3">Steps</span>
+              <span className="text-[13px] text-ink-3">· full tree with timings</span>
+              <button onClick={() => setMain("flow")} className="ml-auto rounded px-2 py-0.5 text-[13px] text-ink-2 hover:bg-subtle hover:text-ink">← Back to flow</button>
             </div>
           )}
           <div className="min-h-0 flex-1">

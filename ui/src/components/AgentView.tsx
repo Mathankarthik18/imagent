@@ -38,16 +38,16 @@ export function AgentViewPage({ kind, id }: { kind: Kind; id: string }) {
     queryFn: () => apiText(`/api/${kind}s/${id}/agent-view?base=${encodeURIComponent(window.location.origin)}`),
   });
   const flash = (what: "all" | "prompt") => () => { setCopied(what); setTimeout(() => setCopied(""), 1500); };
-  const btn = "inline-flex h-7 items-center gap-1.5 rounded-md border border-line px-2.5 text-[12.5px] text-ink-2 hover:border-line-strong hover:text-ink";
+  const btn = "inline-flex h-7 items-center gap-1.5 rounded-md border border-line px-2.5 text-[13.5px] text-ink-2 hover:border-line-strong hover:text-ink";
   return (
     <div className="mx-auto max-w-[1100px]">
-      <nav className="mb-2 text-[12.5px] text-ink-3">
+      <nav className="mb-2 text-[13.5px] text-ink-3">
         <Link to={pp(`/${kind}s/${id}`)} className="hover:text-ink">← Back to the {NOUN[kind]}</Link>
       </nav>
       <div className="mb-4 flex flex-wrap items-start gap-x-6 gap-y-3">
         <div className="min-w-0 flex-1">
           <h1 className="text-[17px] font-semibold text-ink">Agent view</h1>
-          <p className="mt-1 max-w-[80ch] text-[12.5px] leading-5 text-ink-3">
+          <p className="mt-1 max-w-[80ch] text-[13.5px] leading-5 text-ink-3">
             This {NOUN[kind]} as one plain-text page, made for AI coding agents such as Claude Code: everything that matters,
             readable in one go without clicking through steps. Give your agent this page's link, or copy the text.
           </p>
@@ -56,14 +56,14 @@ export function AgentViewPage({ kind, id }: { kind: Kind; id: string }) {
           <button className={btn} disabled={!q.data} onClick={() => q.data && copy(q.data, flash("all"))}>
             {copied === "all" ? <Icon.check size={12} /> : <Icon.copy size={12} />} {copied === "all" ? "Copied" : "Copy all text"}
           </button>
-          <button className="inline-flex h-7 items-center gap-1.5 rounded-md bg-ink px-2.5 text-[12.5px] font-medium text-bg"
+          <button className="inline-flex h-7 items-center gap-1.5 rounded-md bg-ink px-2.5 text-[13.5px] font-medium text-bg"
             onClick={() => copy(prompt(kind, id), flash("prompt"))}>
             {copied === "prompt" ? <Icon.check size={12} /> : <Icon.copy size={12} />} {copied === "prompt" ? "Copied" : "Copy prompt for coding agent"}
           </button>
         </div>
       </div>
       {q.isError ? <ErrorBox error={q.error} /> : !q.data ? <Spinner /> : (
-        <pre data-agent-view className="whitespace-pre-wrap break-words rounded-lg border border-line bg-subtle/40 px-5 py-4 font-mono text-[12.5px] leading-5 text-ink">{q.data}</pre>
+        <pre data-agent-view className="whitespace-pre-wrap break-words rounded-lg border border-line bg-subtle/40 px-5 py-4 font-mono text-[13.5px] leading-5 text-ink">{q.data}</pre>
       )}
     </div>
   );
@@ -73,7 +73,7 @@ export function AgentViewPage({ kind, id }: { kind: Kind; id: string }) {
 export function AgentHandoff({ kind, id }: { kind: Kind; id: string }) {
   const [copied, setCopied] = useState(false);
   return (
-    <span className="inline-flex items-stretch overflow-hidden rounded-md border border-line text-[12px]">
+    <span className="inline-flex items-stretch overflow-hidden rounded-md border border-line text-[13px]">
       <button onClick={() => copy(prompt(kind, id), () => { setCopied(true); setTimeout(() => setCopied(false), 1500); })}
         title={`Copy a prompt with a link that gives a coding agent (e.g. Claude Code) this whole ${NOUN[kind]} in one page`}
         className="inline-flex h-7 items-center gap-1.5 px-2.5 text-ink-2 hover:bg-subtle hover:text-ink">

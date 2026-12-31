@@ -23,7 +23,7 @@ export const VERDICT: Record<Verdict, { label: string; cls: string; dot: string 
 export function VerdictBadge({ verdict, size = "md" }: { verdict: Verdict; size?: "sm" | "md" }) {
   const v = VERDICT[verdict];
   return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap font-medium ${v.cls} ${size === "sm" ? "text-[12px]" : "text-[13px]"}`}>
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap font-medium ${v.cls} ${size === "sm" ? "text-[13px]" : "text-[14px]"}`}>
       <span className={`size-2 rounded-full ${v.dot}`} />{v.label}
     </span>
   );
@@ -52,9 +52,9 @@ function MetricsTable({ a, b, labels }: { a: RunMetrics; b: RunMetrics; labels: 
     ["Failed spans", a.errors, b.errors, fmtNum, true],
   ];
   return (
-    <table className="w-full border-separate border-spacing-0 text-[12.5px]">
+    <table className="w-full border-separate border-spacing-0 text-[13.5px]">
       <thead>
-        <tr className="text-[11.5px] text-ink-3">
+        <tr className="text-[12.5px] text-ink-3">
           <th className="border-b border-line py-1.5 text-left font-medium" />
           <th className="border-b border-line py-1.5 text-right font-medium">{labels[0]}</th>
           <th className="border-b border-line py-1.5 text-right font-medium">{labels[1]}</th>
@@ -77,8 +77,8 @@ function MetricsTable({ a, b, labels }: { a: RunMetrics; b: RunMetrics; labels: 
         })}
         <tr>
           <td className="py-1.5 text-ink-2">Models</td>
-          <td className="py-1.5 text-right font-mono text-[11.5px] text-ink-2">{a.models.join(", ") || "—"}</td>
-          <td className="py-1.5 text-right font-mono text-[11.5px] text-ink-2">{b.models.join(", ") || "—"}</td>
+          <td className="py-1.5 text-right font-mono text-[12.5px] text-ink-2">{a.models.join(", ") || "—"}</td>
+          <td className="py-1.5 text-right font-mono text-[12.5px] text-ink-2">{b.models.join(", ") || "—"}</td>
           <td />
         </tr>
       </tbody>
@@ -111,15 +111,15 @@ function Call({ call, emphasize }: { call: ToolCallInfo | null; emphasize: boole
     <div className="min-w-0">
       <div className="flex items-center gap-1.5">
         <KindIcon kind="tool" size={12} />
-        <span className="font-mono text-[12px] font-medium">{call.name}</span>
+        <span className="font-mono text-[13px] font-medium">{call.name}</span>
         {call.replay && call.replay !== "recorded" && (
-          <span className={`rounded px-1 text-[10.5px] ${call.replay === "not_recorded" ? "bg-critical/10 text-critical" : "bg-subtle text-ink-3"}`}>
+          <span className={`rounded px-1 text-[12px] ${call.replay === "not_recorded" ? "bg-critical/10 text-critical" : "bg-subtle text-ink-3"}`}>
             {call.replay.replace("_", " ")}
           </span>
         )}
-        {call.status === "error" && <span className="text-[11px] text-critical">error</span>}
+        {call.status === "error" && <span className="text-[12px] text-critical">error</span>}
       </div>
-      <p className={`mt-0.5 line-clamp-2 break-all font-mono text-[11.5px] ${emphasize ? "text-ink" : "text-ink-3"}`} title={call.args}>
+      <p className={`mt-0.5 line-clamp-2 break-all font-mono text-[12.5px] ${emphasize ? "text-ink" : "text-ink-3"}`} title={call.args}>
         {prettyArgs(call.args)}
       </p>
     </div>
@@ -156,7 +156,7 @@ export function CompareView({ a, b, labels = ["Baseline", "Candidate"] }: { a: s
         <span className="text-ink-3">Output <span className="num font-medium text-ink">{fmtPct(c.output_similarity)}</span> similar</span>
         {c.missing_tools.length > 0 && <span className="text-critical">Missing: {c.missing_tools.join(", ")}</span>}
         {c.extra_tools.length > 0 && <span className="text-accent">Extra: {c.extra_tools.join(", ")}</span>}
-        <span className="ml-auto flex gap-3 text-[12px]">
+        <span className="ml-auto flex gap-3 text-[13px]">
           <Link to={pp(`/traces/${c.a}`)} className="text-ink-3 hover:text-ink">{labels[0]} trace<Icon.external size={11} className="ml-0.5 inline-block align-[-1px]" /></Link>
           <Link to={pp(`/traces/${c.b}`)} className="text-ink-3 hover:text-ink">{labels[1]} trace<Icon.external size={11} className="ml-0.5 inline-block align-[-1px]" /></Link>
         </span>
@@ -168,7 +168,7 @@ export function CompareView({ a, b, labels = ["Baseline", "Candidate"] }: { a: s
           {c.rows.length === 0 ? <p className="text-ink-3">Neither run called a tool.</p> : (
             <table className="w-full border-separate border-spacing-0">
               <thead>
-                <tr className="text-[11.5px] text-ink-3">
+                <tr className="text-[12.5px] text-ink-3">
                   <th className="w-24 border-b border-line py-1.5 text-left font-medium" />
                   <th className="border-b border-line py-1.5 text-left font-medium">{labels[0]}</th>
                   <th className="border-b border-line py-1.5 pl-4 text-left font-medium">{labels[1]}</th>
@@ -177,7 +177,7 @@ export function CompareView({ a, b, labels = ["Baseline", "Candidate"] }: { a: s
               <tbody>
                 {c.rows.map((r, i) => (
                   <tr key={i} className={r.status === "only_a" ? "bg-critical/[0.04]" : r.status === "only_b" ? "bg-accent-soft/40" : ""}>
-                    <td className={`border-b border-line/70 py-2 pr-2 align-top text-[11.5px] font-medium ${ROW_STYLE[r.status].cls}`}>{ROW_STYLE[r.status].label}</td>
+                    <td className={`border-b border-line/70 py-2 pr-2 align-top text-[12.5px] font-medium ${ROW_STYLE[r.status].cls}`}>{ROW_STYLE[r.status].label}</td>
                     <td className="border-b border-line/70 py-2 align-top"><Call call={r.a} emphasize={r.status === "args_differ"} /></td>
                     <td className="border-b border-line/70 py-2 pl-4 align-top"><Call call={r.b} emphasize={r.status === "args_differ"} /></td>
                   </tr>
@@ -195,7 +195,7 @@ export function CompareView({ a, b, labels = ["Baseline", "Candidate"] }: { a: s
         <div className="grid gap-6 lg:grid-cols-2">
           {(["a", "b"] as const).map((k, i) => (
             <div key={k} className="min-w-0 rounded-lg border border-line p-4">
-              <div className="mb-2 text-[12px] font-medium text-ink-3">{labels[i]}</div>
+              <div className="mb-2 text-[13px] font-medium text-ink-3">{labels[i]}</div>
               {c.outputs[k] ? <CollapsibleMarkdown text={c.outputs[k]} maxHeight={360} /> : <p className="text-ink-3">No output</p>}
             </div>
           ))}
@@ -242,7 +242,7 @@ function SideBySideTrees({ c, labels }: { c: Comparison; labels: [string, string
   ];
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-ink-3">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-ink-3">
         <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-sm bg-critical/40" /> missing in the other run / not recorded</span>
         <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-sm bg-[#eda100]/50" /> different arguments</span>
         <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-sm bg-accent/40" /> extra</span>
@@ -259,7 +259,7 @@ function SideBySideTrees({ c, labels }: { c: Comparison; labels: [string, string
             <div key={key} className="min-w-0 space-y-3">
               <div className="flex items-baseline justify-between gap-3">
                 <span className="truncate"><span className="font-medium">{label}</span> <span className="text-ink-3">· {st.root?.name}</span></span>
-                <span className="num shrink-0 text-[12px] text-ink-3">{fmtDuration(st.duration)} · {st.llm} LLM · {st.tools} tools · {fmtCost(st.cost)}</span>
+                <span className="num shrink-0 text-[13px] text-ink-3">{fmtDuration(st.duration)} · {st.llm} LLM · {st.tools} tools · {fmtCost(st.cost)}</span>
               </div>
               <Panel className="h-[52vh] overflow-hidden">
                 <SpanTree spans={spans} marks={marks} selectedId={sel[key] ?? undefined} onSelect={(s) => choose(key, s.span_id)} />

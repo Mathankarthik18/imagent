@@ -34,9 +34,9 @@ export function ThreadPeek({ threadId, project, onClose, onOpenTrace }: {
   }).data?.summary;
   return (
     <Drawer onClose={onClose} href={pp(`/threads/${encodeURIComponent(threadId)}`)}
-      title={<span className="flex min-w-0 items-center gap-2"><span className="text-ink-3">Thread</span><span className="truncate font-mono text-[12.5px]">{threadId}</span></span>}>
+      title={<span className="flex min-w-0 items-center gap-2"><span className="text-ink-3">Thread</span><span className="truncate font-mono text-[13.5px]">{threadId}</span></span>}>
       {s && (
-        <div className="num mb-3 flex flex-wrap gap-x-5 gap-y-1 text-[12.5px] text-ink-3">
+        <div className="num mb-3 flex flex-wrap gap-x-5 gap-y-1 text-[13.5px] text-ink-3">
           <span><span className="text-ink">{s.traces}</span> runs over {fmtDuration(s.duration_ms)}</span>
           <span><span className="text-ink">{s.llm_calls}</span> LLM · <span className="text-ink">{s.tool_calls}</span> tool calls</span>
           <span><span className="text-ink">{fmtNum(s.input_tokens + s.output_tokens)}</span> tokens</span>

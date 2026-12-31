@@ -68,16 +68,16 @@ export function CommandPalette() {
               if (e.key === "Enter") commands[active]?.run();
               if (e.key === "Escape") setOpen(false);
             }}
-            className="h-11 flex-1 bg-transparent text-[14px] outline-none placeholder:text-ink-3" />
+            className="h-11 flex-1 bg-transparent text-[15px] outline-none placeholder:text-ink-3" />
           <kbd>esc</kbd>
         </div>
         <ul className="max-h-80 overflow-auto p-1">
           {commands.map((c, i) => (
             <li key={c.id}>
               <button onMouseEnter={() => setActive(i)} onClick={c.run}
-                className={`flex h-9 w-full items-center justify-between rounded-md px-3 text-left ${i === active ? "bg-accent-soft text-accent" : "text-ink-2"}`}>
+                className={`flex h-9 w-full items-center justify-between rounded-md px-3 text-left ${i === active ? "bg-subtle text-ink" : "text-ink-2"}`}>
                 {c.label}
-                {c.hint && <span className="font-mono text-[11px] text-ink-3">{c.hint}</span>}
+                {c.hint && <span className="font-mono text-[12px] text-ink-3">{c.hint}</span>}
               </button>
             </li>
           ))}

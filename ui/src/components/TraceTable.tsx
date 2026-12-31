@@ -54,9 +54,9 @@ export function TraceTable({ items, onOpen, active = -1, showThread = true, inde
                     {t.agent_name && t.agent_name !== name && <span className="truncate text-ink-3">{t.agent_name}</span>}
                   </div>
                   {failed && t.error_message ? (
-                    <p className="mt-0.5 truncate font-mono text-[11.5px] text-critical">{t.error_message}</p>
+                    <p className="mt-0.5 truncate font-mono text-[12.5px] text-critical">{t.error_message}</p>
                   ) : (t.input_text || t.output_text) ? (
-                    <p className="mt-0.5 truncate text-[12px] text-ink-3">
+                    <p className="mt-0.5 truncate text-[13px] text-ink-3">
                       {t.input_text && <span className="text-ink-2">{t.input_text}</span>}
                       {t.input_text && t.output_text && <span className="px-1.5">→</span>}
                       {t.output_text}
@@ -64,7 +64,7 @@ export function TraceTable({ items, onOpen, active = -1, showThread = true, inde
                   ) : null}
                 </td>
                 {showThread && (
-                  <td className={`${td} max-w-40 truncate font-mono text-[12px] text-ink-3`}>
+                  <td className={`${td} max-w-40 truncate font-mono text-[13px] text-ink-3`}>
                     {t.thread_id ? shortId(t.thread_id, 14) : "—"}
                   </td>
                 )}

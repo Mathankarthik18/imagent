@@ -215,7 +215,7 @@ export function SpanTree({ spans, groupByTrace = false, selectedId, onSelect, on
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex h-8 shrink-0 items-center gap-3 border-b border-line px-3 text-[12px] text-ink-3">
+      <div className="flex h-8 shrink-0 items-center gap-3 border-b border-line px-3 text-[13px] text-ink-3">
         <span className="num">{groupByTrace && roots.length > 1 ? `${roots.length} runs · ` : ""}{spans.length} spans</span>
         <label className="ml-auto inline-flex cursor-pointer items-center gap-1.5 hover:text-ink" title="LangChain/deepagents middleware hooks that do no work">
           <input type="checkbox" className="accent-[var(--accent)]" checked={!hideFramework} onChange={(e) => setHideFramework(!e.target.checked)} />
@@ -243,12 +243,12 @@ export function SpanTree({ spans, groupByTrace = false, selectedId, onSelect, on
                 className="group grid h-9 cursor-pointer grid-cols-[minmax(0,1fr)_minmax(110px,26%)] items-center gap-4 border-t border-line/70 px-3 first:border-t-0 hover:bg-hover">
                 <div className="flex min-w-0 items-center gap-2">
                   <Icon.chevronRight size={13} className={`shrink-0 text-ink-3 transition-transform ${isOpen ? "rotate-90" : ""}`} />
-                  <span className="num w-5 shrink-0 text-right text-[11.5px] text-ink-3">{t.index}</span>
+                  <span className="num w-5 shrink-0 text-right text-[12.5px] text-ink-3">{t.index}</span>
                   <KindIcon kind={t.kind} size={13} />
                   <span className="min-w-[5rem] shrink-0 truncate font-medium" style={{ maxWidth: "60%" }}>{t.name}</span>
-                  {t.running && <span className="shrink-0 text-[11.5px] text-accent">running</span>}
-                  {t.errors > 0 && <span className="shrink-0 text-[11.5px] text-critical">{t.errors} failed</span>}
-                  <span className="num ml-auto min-w-0 truncate pl-3 text-[11.5px] text-ink-3">
+                  {t.running && <span className="shrink-0 text-[12.5px] text-accent">running</span>}
+                  {t.errors > 0 && <span className="shrink-0 text-[12.5px] text-critical">{t.errors} failed</span>}
+                  <span className="num ml-auto min-w-0 truncate pl-3 text-[12.5px] text-ink-3">
                     {fmtTime(new Date(n.start).toISOString())} · {fmtNum(t.tokens)} tok · {fmtCost(t.cost)}
                   </span>
                   {onOpenTrace && (
@@ -281,10 +281,10 @@ export function SpanTree({ spans, groupByTrace = false, selectedId, onSelect, on
                 ) : <span className="size-4 shrink-0" />}
                 <KindIcon kind={s.kind} name={s.name} size={13} />
                 <span className={`truncate ${failed ? "text-critical" : s.kind === "node" || s.kind === "chain" ? "text-ink-2" : "text-ink"}`}>{s.name}</span>
-                {running && <span className="shrink-0 text-[11.5px] text-accent">running</span>}
-                {mark && <span className={`shrink-0 rounded px-1 text-[10.5px] font-medium ${MARK_STYLE[mark].chip}`}>{MARK_STYLE[mark].label}</span>}
+                {running && <span className="shrink-0 text-[12.5px] text-accent">running</span>}
+                {mark && <span className={`shrink-0 rounded px-1 text-[12px] font-medium ${MARK_STYLE[mark].chip}`}>{MARK_STYLE[mark].label}</span>}
                 {s.kind === "llm" && s.input_tokens + s.output_tokens > 0 && (
-                  <span className="num shrink-0 text-[11.5px] text-ink-3">{fmtNum(s.input_tokens + s.output_tokens)}</span>
+                  <span className="num shrink-0 text-[12.5px] text-ink-3">{fmtNum(s.input_tokens + s.output_tokens)}</span>
                 )}
               </div>
               <Bar left={left} width={width} color={failed ? "bg-critical/80" : running ? "bg-accent/70" : BAR_COLOR[s.kind] ?? BAR_COLOR.span}
@@ -308,7 +308,7 @@ function Bar({ left, width, color, label, title, running = false }: {
         <div className={`absolute inset-y-[3px] rounded-[2px] ${color} ${running ? "animate-pulse rounded-r-none" : ""}`} style={{ left: `${l}%`, width: `${w}%` }} />
         {running && <div className="absolute inset-y-[1px] w-[2px] rounded bg-accent" style={{ left: `calc(${Math.min(l + w, 100)}% - 1px)` }} />}
       </div>
-      <span className={`num w-12 shrink-0 text-right text-[11px] ${running ? "text-accent" : "text-ink-3"}`}>{label}</span>
+      <span className={`num w-12 shrink-0 text-right text-[12px] ${running ? "text-accent" : "text-ink-3"}`}>{label}</span>
     </div>
   );
 }

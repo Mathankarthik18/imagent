@@ -56,8 +56,8 @@ export function ThreadList({ items, onOpen, active = -1, running, detailed = fal
                 </td>
                 <td className={`${td} max-w-0 w-[50%]`}>
                   <div className={`truncate ${unthreaded ? "italic text-ink-2" : "font-medium text-ink"}`}>{title}</div>
-                  <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] text-ink-3">
-                    {!unthreaded && <span className="shrink-0 font-mono text-[11.5px]" title={g.thread_id}>{shortThreadId(g.thread_id)}</span>}
+                  <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-ink-3">
+                    {!unthreaded && <span className="shrink-0 font-mono text-[12.5px]" title={g.thread_id}>{shortThreadId(g.thread_id)}</span>}
                     {g.agents.length > 0 && <><span className="shrink-0">·</span><span className="shrink-0">{g.agents.join(", ")}</span></>}
                     {g.user_id && <><span className="shrink-0">·</span><span className="shrink-0">{g.user_id}</span></>}
                     {showLast && <><span className="shrink-0">·</span><span className="truncate">latest: {last}</span></>}

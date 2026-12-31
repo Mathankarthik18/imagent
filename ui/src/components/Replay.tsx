@@ -148,9 +148,9 @@ export function PlayerBar({ player: p }: { player: Player }) {
   return (
     <div className="flex h-14 items-center gap-3 rounded-lg border border-line bg-panel px-3">
       <button onClick={p.playing ? p.pause : p.play} title={p.playing ? "Pause (space)" : "Play (space)"}
-        className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-ink text-[12px] text-bg">{p.playing ? <Icon.pause size={14} /> : <Icon.play size={14} />}</button>
+        className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-ink text-[13px] text-bg">{p.playing ? <Icon.pause size={14} /> : <Icon.play size={14} />}</button>
       <button onClick={() => { p.seek(0); p.play(); }} title="Restart" className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-ink-2 hover:bg-subtle">⟲</button>
-      <span className="num w-[92px] shrink-0 text-[12.5px] text-ink">{clock(p.t)} <span className="text-ink-3">/ {clock(p.dur)}</span></span>
+      <span className="num w-[92px] shrink-0 text-[13.5px] text-ink">{clock(p.t)} <span className="text-ink-3">/ {clock(p.dur)}</span></span>
       <div className="relative h-8 min-w-0 flex-1">
         {/* chapter segments */}
         <div className="absolute inset-x-0 top-1/2 h-2 -translate-y-1/2 overflow-hidden rounded-full bg-subtle">
@@ -166,14 +166,14 @@ export function PlayerBar({ player: p }: { player: Player }) {
           style={{ left: `${(p.t / p.dur) * 100}%` }} />
       </div>
       <select value={String(p.speed)} onChange={(e) => p.setSpeed(e.target.value === "auto" ? "auto" : Number(e.target.value))}
-        className="ghost h-7 shrink-0 rounded-md border border-line bg-bg px-2 text-[12px] text-ink-2" aria-label="Playback speed">
+        className="ghost h-7 shrink-0 rounded-md border border-line bg-bg px-2 text-[13px] text-ink-2" aria-label="Playback speed">
         <option value="auto">Auto · ~20s</option>
         {[1, 2, 5, 10, 30].map((x) => <option key={x} value={x}>{x}×</option>)}
       </select>
-      <label className="inline-flex shrink-0 items-center gap-1.5 text-[12px] text-ink-2" title="Keep the canvas and card on the current step">
+      <label className="inline-flex shrink-0 items-center gap-1.5 text-[13px] text-ink-2" title="Keep the canvas and card on the current step">
         <input type="checkbox" className="accent-[var(--accent)]" checked={p.follow} onChange={(e) => p.setFollow(e.target.checked)} /> Follow
       </label>
-      <button onClick={p.close} className="h-7 shrink-0 rounded-md px-2 text-[12px] text-ink-3 hover:bg-subtle hover:text-ink">Exit replay</button>
+      <button onClick={p.close} className="h-7 shrink-0 rounded-md px-2 text-[13px] text-ink-3 hover:bg-subtle hover:text-ink">Exit replay</button>
     </div>
   );
 }
@@ -229,19 +229,19 @@ export function NowPlaying({ player: p, spans }: { player: Player; spans: PlaySp
   return (
     <Panel className="flex h-full min-h-0 flex-col overflow-hidden">
       <div className="shrink-0 border-b border-line px-4 pb-3 pt-3">
-        <div className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-ink-3">Now playing</div>
+        <div className="text-[12px] font-semibold uppercase tracking-[0.08em] text-ink-3">Now playing</div>
         {cur ? (
           <>
             <div className="mt-1.5 flex min-w-0 items-center gap-2">
               <KindIcon kind={cur.span.kind} name={cur.span.name} size={16} />
-              <span className="truncate text-[14px] font-semibold">{cur.span.kind === "llm" ? cur.span.model || cur.span.name : cur.span.name}</span>
+              <span className="truncate text-[15px] font-semibold">{cur.span.kind === "llm" ? cur.span.model || cur.span.name : cur.span.name}</span>
               <span className="ml-auto shrink-0">
                 {phase === "running"
-                  ? <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-accent"><LiveDot /> {fmtDuration(elapsedMs)} / {fmtDuration(cur.span.duration_ms)}</span>
-                  : <span className="inline-flex items-center gap-1 text-[12px] text-ink-3"><Icon.check size={12} /> {fmtDuration(cur.span.duration_ms)}</span>}
+                  ? <span className="inline-flex items-center gap-1.5 text-[13px] font-medium text-accent"><LiveDot /> {fmtDuration(elapsedMs)} / {fmtDuration(cur.span.duration_ms)}</span>
+                  : <span className="inline-flex items-center gap-1 text-[13px] text-ink-3"><Icon.check size={12} /> {fmtDuration(cur.span.duration_ms)}</span>}
               </span>
             </div>
-            <div className="mt-1 flex flex-wrap items-center gap-x-3 text-[12px] text-ink-3">
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 text-[13px] text-ink-3">
               <span>{cur.span.kind === "llm" ? "LLM call" : "Tool call"} in <span className={cur.depth ? "text-[#4a3aa7] dark:text-[#b8b0f2]" : "text-[#cc4a1a] dark:text-[#ff8a63]"}>{cur.agent || "agent"}</span>{cur.depth ? " (sub-agent)" : ""}</span>
               {cur.span.kind === "llm" && cur.span.input_tokens + cur.span.output_tokens > 0 && (
                 <span className="num">{fmtNum(cur.span.input_tokens)} in · {fmtNum(cur.span.output_tokens)} out · {fmtCost(cur.span.cost_usd)}</span>
@@ -256,11 +256,11 @@ export function NowPlaying({ player: p, spans }: { player: Player; spans: PlaySp
 
       {cur && (
         <div className="min-h-0 flex-1 overflow-auto px-4 py-3">
-          <div className="mb-1.5 text-[12px] font-medium text-ink-3">Output</div>
+          <div className="mb-1.5 text-[13px] font-medium text-ink-3">Output</div>
           {!full ? <Spinner label="Loading step" /> : (
             <div className="space-y-2">
               {typed ? (
-                <div className="rounded-lg border border-line px-3 py-2.5 text-[13.5px]">
+                <div className="rounded-lg border border-line px-3 py-2.5 text-[14.5px]">
                   <Markdown text={typed} />
                   {phase === "running" && <span className="ml-0.5 inline-block h-4 w-[2px] translate-y-0.5 animate-pulse bg-accent" />}
                 </div>
@@ -272,8 +272,8 @@ export function NowPlaying({ player: p, spans }: { player: Player; spans: PlaySp
                 if (reveal <= 0) return null;
                 return (
                   <div key={i} className="rounded-lg bg-subtle px-3 py-2">
-                    <div className="font-mono text-[12px] text-[#2a62c4] dark:text-[#7aa7f0]">→ calls {c.name}()</div>
-                    <pre className="mt-1 whitespace-pre-wrap break-words font-mono text-[11.5px] text-ink-2">
+                    <div className="font-mono text-[13px] text-[#2a62c4] dark:text-[#7aa7f0]">→ calls {c.name}()</div>
+                    <pre className="mt-1 whitespace-pre-wrap break-words font-mono text-[12.5px] text-ink-2">
                       {c.args.slice(0, Math.floor(c.args.length * Math.min(1, reveal)))}
                     </pre>
                   </div>
@@ -285,7 +285,7 @@ export function NowPlaying({ player: p, spans }: { player: Player; spans: PlaySp
 
           {full && (
             <div className="mt-4">
-              <button onClick={() => setShowInput((v) => !v)} className="flex w-full items-center gap-1.5 text-left text-[12px] text-ink-3 hover:text-ink">
+              <button onClick={() => setShowInput((v) => !v)} className="flex w-full items-center gap-1.5 text-left text-[13px] text-ink-3 hover:text-ink">
                 <span className={`inline-block transition-transform ${showInput ? "rotate-90" : ""}`}>▸</span>
                 Input <span className="truncate font-normal">· {inputSummary(full.input, full.kind)}</span>
               </button>

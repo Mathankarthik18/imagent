@@ -57,7 +57,7 @@ export function Blueprint() {
         )}
         <Segmented value={days} onChange={setDays} options={[{ id: "1", label: "24h" }, { id: "7", label: "7d" }, { id: "30", label: "30d" }]} />
       </PageHeader>
-      <div className="mb-3 flex flex-wrap items-center gap-1.5 text-[12px] text-ink-3">
+      <div className="mb-3 flex flex-wrap items-center gap-1.5 text-[13px] text-ink-3">
         <span className="rounded-md bg-subtle px-1.5 py-0.5 font-medium text-ink-2">{summary.framework}</span>
         {Object.entries(summary.versions).map(([k, v]) => <span key={k} className="num">{k} {v}</span>).reduce<React.ReactNode[]>((a, x, i) => (i ? [...a, "·", x] : [x]), [])}
         <span className="ml-auto">Read from the framework at app startup · stats from this project's production traces</span>
@@ -73,7 +73,7 @@ function NoBlueprint() {
       <PageHeader title="Blueprint" />
       <Empty title="No blueprint yet"
         hint={<>Publish your app's structure once at startup (with this project's key) and imagent draws it here — every agent, sub-agent, model, prompt, tool and middleware, with live stats.
-          <pre className="mx-auto mt-3 w-fit rounded-md bg-subtle px-3 py-2 text-left font-mono text-[12px] text-ink">{"agent = create_deep_agent(...)\nimagent.publish_blueprint(agent)"}</pre></>} />
+          <pre className="mx-auto mt-3 w-fit rounded-md bg-subtle px-3 py-2 text-left font-mono text-[13px] text-ink">{"agent = create_deep_agent(...)\nimagent.publish_blueprint(agent)"}</pre></>} />
     </>
   );
 }
@@ -100,7 +100,7 @@ function BlueprintView({ data }: { data: BP }) {
       <div className="relative min-h-[420px] min-w-0 flex-1 overflow-hidden rounded-lg border border-line bg-panel">
         <Canvas root={root} stats={data.stats} days={data.days} selected={selected.name} onSelect={select} changes={changes} onPickModel={pick} />
         {Object.keys(changes).length === 0 && (
-          <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-line bg-bg/90 px-3 py-1 text-[12px] text-ink-3 shadow-sm backdrop-blur">
+          <div className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full border border-line bg-bg/90 px-3 py-1 text-[13px] text-ink-3 shadow-sm backdrop-blur">
             Click an agent's model to try another one
           </div>
         )}
@@ -145,14 +145,14 @@ function ModelPopover({ x, y, agent, current, project, value, onClose, onChoose 
       // Enter with the list closed applies; with it open, the picker takes the highlighted model first.
       if (e.key === "Enter" && ok && (e.target as HTMLElement).getAttribute("aria-expanded") === "false") onChoose(model.trim());
     }} className="fixed z-50 w-[440px] rounded-lg border border-line bg-bg p-3 shadow-[0_12px_32px_-8px_rgb(0_0_0/0.3)]" style={{ left, top }}>
-      <div className="text-[13px] font-medium text-ink">Try another model for <span className="font-mono">{agent}</span></div>
-      <div className="mb-2.5 mt-0.5 text-[12px] text-ink-3">Runs today on <span className="font-mono">{current || "unknown"}</span></div>
+      <div className="text-[14px] font-medium text-ink">Try another model for <span className="font-mono">{agent}</span></div>
+      <div className="mb-2.5 mt-0.5 text-[13px] text-ink-3">Runs today on <span className="font-mono">{current || "unknown"}</span></div>
       <ModelPicker value={model} onChange={setModel} options={options} autoFocus />
       <div className="mt-3 flex items-center gap-2">
-        {value && <button onClick={() => onChoose("")} className="text-[12.5px] text-ink-3 hover:text-ink">Keep current</button>}
-        <button onClick={onClose} className="ml-auto h-7 rounded-md px-2.5 text-[12.5px] text-ink-2 hover:bg-hover">Cancel</button>
+        {value && <button onClick={() => onChoose("")} className="text-[13.5px] text-ink-3 hover:text-ink">Keep current</button>}
+        <button onClick={onClose} className="ml-auto h-7 rounded-md px-2.5 text-[13.5px] text-ink-2 hover:bg-hover">Cancel</button>
         <button disabled={!ok} onClick={() => onChoose(model.trim())}
-          className="h-7 rounded-md bg-ink px-3 text-[12.5px] font-medium text-bg disabled:opacity-40">Use this model</button>
+          className="h-7 rounded-md bg-ink px-3 text-[13.5px] font-medium text-bg disabled:opacity-40">Use this model</button>
       </div>
     </div>
   );
@@ -186,10 +186,10 @@ function TryBar({ project, rootName, changes, current, onRemove, onClear }: {
   });
   if (!agents.length) return null;
   return (
-    <div className="absolute inset-x-3 bottom-3 z-10 flex flex-wrap items-center gap-2 rounded-lg border border-line bg-bg/95 px-3 py-2 text-[12.5px] shadow-[0_8px_24px_-8px_rgb(0_0_0/0.25)] backdrop-blur">
+    <div className="absolute inset-x-3 bottom-3 z-10 flex flex-wrap items-center gap-2 rounded-lg border border-line bg-bg/95 px-3 py-2 text-[13.5px] shadow-[0_8px_24px_-8px_rgb(0_0_0/0.25)] backdrop-blur">
       <span className="whitespace-nowrap font-medium text-ink">{agents.length} {agents.length === 1 ? "change" : "changes"}</span>
       {agents.map((a) => (
-        <span key={a} className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-md bg-accent-soft px-1.5 py-0.5 font-mono text-[11.5px] text-ink">
+        <span key={a} className="inline-flex min-w-0 max-w-full items-center gap-1 rounded-md bg-accent-soft px-1.5 py-0.5 font-mono text-[12.5px] text-ink">
           <span className="truncate">{a}</span><span className="text-ink-3">:</span>
           <span className="truncate text-ink-3 line-through">{short(current(a)) || "?"}</span><span>→</span>
           <span className="truncate font-medium">{short(changes[a])}</span>
@@ -202,7 +202,7 @@ function TryBar({ project, rootName, changes, current, onRemove, onClear }: {
             {RUN_COUNTS.map((n) => <option key={n} value={n}>last {n}</option>)}
           </select>
           runs</span>
-        <span className="num text-[12px] text-ink-3">
+        <span className="num text-[13px] text-ink-3">
           {runs.isPending ? "…" : runs.isError ? "couldn't load runs" : ids.length === 0 ? `no runs used ${agents.length === 1 ? "this agent" : "these agents"} in ${runs.data!.days}d`
             : ids.length < limit ? `only ${ids.length} found` : `of ${fmtNum(runs.data!.total)} in ${runs.data!.days}d`}
         </span>
@@ -214,7 +214,7 @@ function TryBar({ project, rootName, changes, current, onRemove, onClear }: {
           <Icon.play size={11} /> {start.isPending ? "Starting…" : `Run on ${ids.length || ""} ${ids.length === 1 ? "run" : "runs"}`}
         </button>
       </div>
-      {start.isError && <div className="w-full text-[12px] text-critical">{(start.error as Error).message}</div>}
+      {start.isError && <div className="w-full text-[13px] text-critical">{(start.error as Error).message}</div>}
     </div>
   );
 }
@@ -304,24 +304,24 @@ function AgentCard({ data }: NodeProps<Node<CardData>>) {
   const errs = s.errors + s.models.reduce((x, m) => x + m.errors, 0) + Object.values(s.tools).reduce((x, t) => x + t.errors, 0);
   return (
     <div onClick={data.onSelect}
-      className={`flex cursor-pointer flex-col justify-between rounded-xl border bg-bg px-3 py-2.5 shadow-[0_1px_2px_rgb(0_0_0/0.06)] transition-[border-color,box-shadow,opacity] ${data.change ? "border-accent" : ""} ${selected ? "border-accent shadow-[0_0_0_3px_var(--accent-soft)]" : isRoot ? "border-[#cc4a1a]/50" : "border-line-strong hover:border-ink-3"} ${idle && !selected ? "opacity-55" : ""}`}
+      className={`flex cursor-pointer flex-col justify-between rounded-xl border bg-bg px-3 py-2.5 shadow-[0_1px_2px_rgb(0_0_0/0.06)] transition-[border-color,box-shadow,opacity] ${data.change ? "border-accent" : ""} ${selected ? "border-accent shadow-[0_0_0_3px_var(--accent-soft)]" : isRoot ? "border-[#cc4a1a]/50" : "border-line-strong hover:border-ink-3"} ${idle && !selected ? "opacity-75" : ""}`}
       style={{ width: CARD_W, height: CARD_H }}>
       {!isRoot && <Handle type="target" position={Position.Top} className={HANDLE} />}
       <Handle type="source" position={Position.Bottom} className={HANDLE} />
       <div className="flex items-center gap-2.5">
         <Tile role={isRoot ? "main" : "sub"} size={30} />
         <div className="min-w-0 flex-1">
-          <div className="truncate text-[13px] font-medium text-ink" title={a.name}>{a.name}</div>
+          <div className="truncate text-[14px] font-medium text-ink" title={a.name}>{a.name}</div>
           <button type="button" title="Try another model for this agent"
             onClick={(e) => { e.stopPropagation(); data.onPickModel((e.currentTarget as HTMLElement).getBoundingClientRect()); }}
-            className={`nodrag mt-0.5 inline-flex max-w-full items-center gap-1 rounded px-1 font-mono text-[11px] ${data.change ? "bg-accent-soft text-ink" : "text-ink-3 hover:bg-subtle hover:text-ink"}`}>
+            className={`nodrag mt-0.5 inline-flex max-w-full items-center gap-1 rounded px-1 font-mono text-[12px] ${data.change ? "bg-accent-soft text-ink" : "text-ink-3 hover:bg-subtle hover:text-ink"}`}>
             <span className={`truncate ${data.change ? "line-through opacity-60" : ""}`}>{s.models[0]?.model ? short(s.models[0].model) : a.model ? short(a.model.name) : "model unknown"}</span>
             {data.change ? <><span>→</span><span className="truncate font-medium">{short(data.change)}</span></> : <Icon.chevronDown size={10} className="shrink-0" />}
           </button>
         </div>
-        {errs > 0 && <span className="num shrink-0 rounded bg-critical/10 px-1 text-[10.5px] font-medium text-critical" title="errors in window">{errs} err</span>}
+        {errs > 0 && <span className="num shrink-0 rounded bg-critical/10 px-1 text-[12px] font-medium text-critical" title="errors in window">{errs} err</span>}
       </div>
-      <div className="num flex items-center gap-1.5 truncate text-[11px] text-ink-3">
+      <div className="num flex items-center gap-1.5 truncate text-[12px] text-ink-3">
         {idle ? <span>No runs in {days === 1 ? "24h" : `${days}d`}</span> : (
           <span className="truncate text-ink-2">
             {fmtNum(s.runs || s.llm_calls)} {s.runs ? "runs" : "LLM calls"}{s.p50 != null && <> · p50 {fmtDuration(s.p50)}</>}{s.cost > 0 && <> · {fmtCost(s.cost)}</>}
@@ -332,7 +332,7 @@ function AgentCard({ data }: NodeProps<Node<CardData>>) {
         </span>
       </div>
       {drift && (
-        <div className="-mb-1 truncate text-[10.5px] text-[#b4620b] dark:text-[#f0a35c]" title="The configured model differs from what traces show">
+        <div className="-mb-1 truncate text-[12px] text-[#b4620b] dark:text-[#f0a35c]" title="The configured model differs from what traces show">
           <Icon.warning size={11} className="mr-0.5 inline-block align-[-1px]" /> traces show {short(s.models[0].model)}
         </div>
       )}
@@ -345,7 +345,7 @@ function FrameNode({ data }: NodeProps<Node<FrameData>>) {
     <div className="rounded-2xl border border-[#4a3aa7]/20 bg-[#4a3aa7]/[0.025] dark:border-[#9085e9]/25 dark:bg-[#9085e9]/[0.04]"
       style={{ width: data.width, height: data.height }}>
       <Handle type="target" position={Position.Top} className={HANDLE} />
-      <div className="flex items-center gap-2 px-4 text-[12px] text-ink-3" style={{ height: HEAD }}>
+      <div className="flex items-center gap-2 px-4 text-[13px] text-ink-3" style={{ height: HEAD }}>
         <span className="font-medium text-ink-2">{data.label}</span>
         <span className="num">{data.total}</span>
         <span className="num ml-auto">{data.used} used in window</span>
@@ -370,20 +370,20 @@ function AgentPanel({ agent: a, isRoot, stats: s, days, subStats, onSelect, pare
     <>
       <div className="border-b border-line px-4 pb-3 pt-3.5">
         {parent && (
-          <button onClick={() => onSelect(parent)} className="mb-1.5 inline-flex items-center gap-1 text-[12px] text-ink-3 hover:text-ink">
+          <button onClick={() => onSelect(parent)} className="mb-1.5 inline-flex items-center gap-1 text-[13px] text-ink-3 hover:text-ink">
             <Icon.chevronRight size={12} className="rotate-180" /> {parent}
           </button>
         )}
         <div className="flex items-center gap-2.5">
           <Tile role={isRoot ? "main" : "sub"} size={32} />
           <div className="min-w-0">
-            <div className="truncate text-[14px] font-semibold">{a.name}</div>
-            <div className="text-[12px] text-ink-3">{isRoot ? "Main agent" : "Sub-agent"} · {own.length} tools · {a.middleware.length} middleware{a.subagents.length ? ` · ${a.subagents.length} sub-agents` : ""}</div>
+            <div className="truncate text-[15px] font-semibold">{a.name}</div>
+            <div className="text-[13px] text-ink-3">{isRoot ? "Main agent" : "Sub-agent"} · {own.length} tools · {a.middleware.length} middleware{a.subagents.length ? ` · ${a.subagents.length} sub-agents` : ""}</div>
           </div>
         </div>
-        {a.description && <p className="mt-2 line-clamp-4 text-[12.5px] text-ink-2" title={a.description}>{a.description}</p>}
+        {a.description && <p className="mt-2 line-clamp-4 text-[13.5px] text-ink-2" title={a.description}>{a.description}</p>}
         <button onClick={(e) => onTry(a.name, e.currentTarget.getBoundingClientRect())}
-          className="mt-3 inline-flex h-7 items-center gap-1.5 rounded-md border border-line px-2.5 text-[12.5px] font-medium text-ink-2 hover:border-line-strong hover:text-ink">
+          className="mt-3 inline-flex h-7 items-center gap-1.5 rounded-md border border-line px-2.5 text-[13.5px] font-medium text-ink-2 hover:border-line-strong hover:text-ink">
           <Icon.experiments size={13} /> Try another model{isRoot ? "" : " for this agent"}
         </button>
         <div className="mt-3">
@@ -403,7 +403,7 @@ function AgentPanel({ agent: a, isRoot, stats: s, days, subStats, onSelect, pare
 }
 
 function Label({ children }: { children: React.ReactNode }) {
-  return <div className="mb-1.5 mt-4 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-3 first:mt-0">{children}</div>;
+  return <div className="mb-1.5 mt-4 text-[12px] font-semibold uppercase tracking-[0.06em] text-ink-3 first:mt-0">{children}</div>;
 }
 
 function Overview({ a, s, days, subStats, onSelect }: {
@@ -420,34 +420,34 @@ function Overview({ a, s, days, subStats, onSelect }: {
       <div className="grid grid-cols-3 overflow-hidden rounded-lg border border-line">
         {figures.map(([k, v], i) => (
           <div key={k} className={`px-3 py-2 ${i % 3 ? "border-l border-line" : ""} ${i >= 3 ? "border-t border-line" : ""}`}>
-            <div className="text-[11px] text-ink-3">{k}</div>
-            <div className="num text-[14px] font-semibold">{v}</div>
+            <div className="text-[12px] text-ink-3">{k}</div>
+            <div className="num text-[15px] font-semibold">{v}</div>
           </div>
         ))}
       </div>
-      {s.last_run && <p className="mt-1.5 text-[12px] text-ink-3">Last run {timeAgo(s.last_run)}</p>}
+      {s.last_run && <p className="mt-1.5 text-[13px] text-ink-3">Last run {timeAgo(s.last_run)}</p>}
 
       <Label>Model — configured</Label>
       {a.model ? (
         <div className="rounded-lg border border-line px-3 py-2">
-          <div className="font-mono text-[12.5px] text-ink">{a.model.name}</div>
-          <div className="mt-0.5 text-[11.5px] text-ink-3">{a.model.provider || a.model.class}{a.model.class && a.model.provider ? ` · ${a.model.class}` : ""}</div>
+          <div className="font-mono text-[13.5px] text-ink">{a.model.name}</div>
+          <div className="mt-0.5 text-[12.5px] text-ink-3">{a.model.provider || a.model.class}{a.model.class && a.model.provider ? ` · ${a.model.class}` : ""}</div>
           {a.model.params && Object.keys(a.model.params).length > 0 && (
             <div className="mt-1.5 flex flex-wrap gap-1">
               {Object.entries(a.model.params).map(([k, v]) => (
-                <span key={k} className="num rounded bg-subtle px-1.5 py-0.5 text-[11px] text-ink-2">{k}: {String(v)}</span>
+                <span key={k} className="num rounded bg-subtle px-1.5 py-0.5 text-[12px] text-ink-2">{k}: {String(v)}</span>
               ))}
             </div>
           )}
         </div>
-      ) : <p className="text-[12.5px] text-ink-3">The framework didn't expose a model for this agent.</p>}
+      ) : <p className="text-[13.5px] text-ink-3">The framework didn't expose a model for this agent.</p>}
 
       <Label>Models — in traces</Label>
-      {s.models.length === 0 ? <p className="text-[12.5px] text-ink-3">No LLM calls in this window.</p> : (
+      {s.models.length === 0 ? <p className="text-[13.5px] text-ink-3">No LLM calls in this window.</p> : (
         <div className="space-y-1.5">
           {s.models.map((m) => (
             <div key={m.model}>
-              <div className="flex items-baseline gap-2 text-[12.5px]">
+              <div className="flex items-baseline gap-2 text-[13.5px]">
                 <span className="truncate font-mono">{short(m.model)}</span>
                 <span className="num ml-auto shrink-0 text-ink-3">{fmtNum(m.calls)} calls · p50 {fmtDuration(m.p50)}{m.cost > 0 ? ` · ${fmtCost(m.cost)}` : ""}</span>
               </div>
@@ -467,7 +467,7 @@ function Overview({ a, s, days, subStats, onSelect }: {
               const ss = subStats(sub.name);
               return (
                 <button key={sub.name} onClick={() => onSelect(sub.name)}
-                  className="flex w-full items-center gap-2 border-b border-line/70 px-3 py-1.5 text-left text-[12.5px] last:border-0 hover:bg-hover">
+                  className="flex w-full items-center gap-2 border-b border-line/70 px-3 py-1.5 text-left text-[13.5px] last:border-0 hover:bg-hover">
                   <Tile role="sub" size={18} />
                   <span className={`truncate ${ss.runs ? "text-ink" : "text-ink-3"}`}>{sub.name}</span>
                   <span className="num ml-auto shrink-0 text-ink-3">{ss.runs ? `${fmtNum(ss.runs)} runs` : "—"}</span>
@@ -496,17 +496,17 @@ function Tools({ tools, s }: { tools: BpTool[]; s: BpAgentStats }) {
       <div key={t.name} className="border-b border-line/70 last:border-0">
         <button onClick={() => setOpen(isOpen ? null : t.name)} className="flex w-full items-center gap-2 px-3 py-1.5 text-left hover:bg-hover">
           <Icon.chevronRight size={11} className={`shrink-0 text-ink-3 transition-transform ${isOpen ? "rotate-90" : ""}`} />
-          <span className={`truncate font-mono text-[12px] ${ts ? "text-ink" : "text-ink-3"}`}>{t.name}</span>
+          <span className={`truncate font-mono text-[13px] ${ts ? "text-ink" : "text-ink-3"}`}>{t.name}</span>
           {ts ? (
-            <span className="num ml-auto shrink-0 text-[11.5px] text-ink-3">
+            <span className="num ml-auto shrink-0 text-[12.5px] text-ink-3">
               {fmtNum(ts.calls)}× · {fmtDuration(ts.p50)}{ts.errors ? <span className="text-critical"> · {ts.errors} err</span> : null}
             </span>
           ) : null}
         </button>
         {isOpen && (
           <div className="px-3 pb-2.5 pl-8">
-            {t.args.length > 0 && <div className="mb-1 flex flex-wrap gap-1">{t.args.map((x) => <span key={x} className="rounded bg-subtle px-1.5 py-0.5 font-mono text-[11px] text-ink-2">{x}</span>)}</div>}
-            <p className="whitespace-pre-wrap text-[12px] text-ink-2">{t.description || "No description."}</p>
+            {t.args.length > 0 && <div className="mb-1 flex flex-wrap gap-1">{t.args.map((x) => <span key={x} className="rounded bg-subtle px-1.5 py-0.5 font-mono text-[12px] text-ink-2">{x}</span>)}</div>}
+            <p className="whitespace-pre-wrap text-[13px] text-ink-2">{t.description || "No description."}</p>
           </div>
         )}
       </div>
@@ -524,24 +524,24 @@ function Tools({ tools, s }: { tools: BpTool[]; s: BpAgentStats }) {
       {group("Called", used)}
       {group("Never called in window", unused)}
       {group("Framework tools", builtin, "added by deepagents")}
-      {!used.length && !unused.length && !builtin.length && <p className="mt-3 text-[12.5px] text-ink-3">No tools match.</p>}
+      {!used.length && !unused.length && !builtin.length && <p className="mt-3 text-[13.5px] text-ink-3">No tools match.</p>}
     </>
   );
 }
 
 function Prompt({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
-  if (!text) return <p className="text-[12.5px] text-ink-3">The framework didn't expose a system prompt for this agent.</p>;
+  if (!text) return <p className="text-[13.5px] text-ink-3">The framework didn't expose a system prompt for this agent.</p>;
   return (
     <>
-      <div className="mb-2 flex items-center text-[12px] text-ink-3">
+      <div className="mb-2 flex items-center text-[13px] text-ink-3">
         <span className="num">{fmtNum(text.length)} characters · ~{fmtNum(Math.round(text.length / 4))} tokens</span>
         <button className="ml-auto inline-flex items-center gap-1 hover:text-ink"
           onClick={() => { navigator.clipboard?.writeText(text).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1200); }); }}>
           {copied ? <Icon.check size={12} /> : <Icon.copy size={12} />} {copied ? "Copied" : "Copy"}
         </button>
       </div>
-      <pre className="whitespace-pre-wrap break-words rounded-lg border border-line bg-panel px-3 py-2.5 font-mono text-[11.5px] leading-[1.55] text-ink-2">{text}</pre>
+      <pre className="whitespace-pre-wrap break-words rounded-lg border border-line bg-panel px-3 py-2.5 font-mono text-[12.5px] leading-[1.55] text-ink-2">{text}</pre>
     </>
   );
 }
@@ -551,16 +551,16 @@ function Framework({ a }: { a: BpAgent }) {
   return (
     <>
       <Label>Middleware {a.middleware.length}</Label>
-      {a.middleware.length === 0 ? <p className="text-[12.5px] text-ink-3">None found.</p> : (
+      {a.middleware.length === 0 ? <p className="text-[13.5px] text-ink-3">None found.</p> : (
         <div className="overflow-hidden rounded-lg border border-line">
           {a.middleware.map((m) => (
             <div key={m.name} className="border-b border-line/70 px-3 py-1.5 last:border-0">
               <div className="flex items-center gap-2">
-                <span className="truncate text-[12.5px] text-ink">{m.name}</span>
-                {m.module && <span className="ml-auto truncate font-mono text-[10.5px] text-ink-3" title={m.module}>{m.module.split(".")[0]}</span>}
+                <span className="truncate text-[13.5px] text-ink">{m.name}</span>
+                {m.module && <span className="ml-auto truncate font-mono text-[12px] text-ink-3" title={m.module}>{m.module.split(".")[0]}</span>}
               </div>
               {m.hooks.length > 0 && (
-                <div className="mt-1 flex flex-wrap gap-1">{m.hooks.map((h) => <span key={h} className="rounded bg-subtle px-1.5 py-0.5 font-mono text-[10.5px] text-ink-2">{h}</span>)}</div>
+                <div className="mt-1 flex flex-wrap gap-1">{m.hooks.map((h) => <span key={h} className="rounded bg-subtle px-1.5 py-0.5 font-mono text-[12px] text-ink-2">{h}</span>)}</div>
               )}
             </div>
           ))}
@@ -569,14 +569,14 @@ function Framework({ a }: { a: BpAgent }) {
       <Label>LangGraph nodes {steps.length}</Label>
       <div className="overflow-hidden rounded-lg border border-line">
         {a.graph.edges.map((e, i) => (
-          <div key={i} className="flex items-center gap-1.5 border-b border-line/70 px-3 py-1 font-mono text-[11.5px] last:border-0">
+          <div key={i} className="flex items-center gap-1.5 border-b border-line/70 px-3 py-1 font-mono text-[12.5px] last:border-0">
             <span className="truncate text-ink-2">{e.source}</span>
             <span className="shrink-0 text-ink-3">{e.conditional ? "⇢" : "→"}</span>
             <span className="truncate text-ink-2">{e.target}</span>
           </div>
         ))}
       </div>
-      <p className="mt-1.5 text-[11.5px] text-ink-3">⇢ conditional edge — the route is decided at run time.</p>
+      <p className="mt-1.5 text-[12.5px] text-ink-3">⇢ conditional edge — the route is decided at run time.</p>
     </>
   );
 }

@@ -57,7 +57,7 @@ export function RunningStrip({ onOpen, threadId }: { onOpen: (run: RunningRun) =
     <section className={`mb-5 overflow-hidden rounded-lg border ${active.length ? "border-accent/25" : "border-line"}`}>
       {active.length > 0 && (
         <>
-          <header className="flex h-8 items-center gap-2 border-b border-accent/20 bg-accent-soft/50 px-3 text-[12px]">
+          <header className="flex h-8 items-center gap-2 border-b border-accent/20 bg-accent-soft/50 px-3 text-[13px]">
             <LiveDot />
             <span className="font-medium text-ink">Running now</span>
             <span className="text-ink-3">{active.length}</span>
@@ -65,7 +65,7 @@ export function RunningStrip({ onOpen, threadId }: { onOpen: (run: RunningRun) =
           </header>
           <ul>{shown.map((r) => <RunRow key={r.trace_id} r={r} now={now} timeoutSeconds={timeoutSeconds} onOpen={onOpen} />)}</ul>
           {active.length > VISIBLE && (
-            <button onClick={() => setShowAll((v) => !v)} className="w-full border-t border-line/70 py-1.5 text-center text-[12px] text-ink-3 hover:bg-hover hover:text-ink">
+            <button onClick={() => setShowAll((v) => !v)} className="w-full border-t border-line/70 py-1.5 text-center text-[13px] text-ink-3 hover:bg-hover hover:text-ink">
               {showAll ? "Show fewer" : `Show ${active.length - VISIBLE} more running`}
             </button>
           )}
@@ -74,7 +74,7 @@ export function RunningStrip({ onOpen, threadId }: { onOpen: (run: RunningRun) =
       {stuck.length > 0 && (
         <>
           <button onClick={() => setShowStuck((v) => !v)}
-            className={`flex h-8 w-full items-center gap-2 px-3 text-left text-[12px] text-ink-3 hover:bg-hover hover:text-ink ${active.length ? "border-t border-line/70" : ""}`}
+            className={`flex h-8 w-full items-center gap-2 px-3 text-left text-[13px] text-ink-3 hover:bg-hover hover:text-ink ${active.length ? "border-t border-line/70" : ""}`}
             title="Runs that stopped reporting. Each closes as failed after the timeout.">
             <Icon.chevronRight size={12} className={`transition-transform ${showStuck ? "rotate-90" : ""}`} />
             <span className="size-1.5 rounded-full bg-ink-3/50" />
@@ -97,9 +97,9 @@ function RunRow({ r, now, timeoutSeconds, onOpen }: { r: RunningRun; now: number
         <div className="flex min-w-0 items-center gap-2">
           <KindIcon kind={r.kind} size={13} />
           <span className="truncate font-medium">{r.name}</span>
-          {r.thread_id && <span className="truncate font-mono text-[12px] text-ink-3">{r.thread_id}</span>}
+          {r.thread_id && <span className="truncate font-mono text-[13px] text-ink-3">{r.thread_id}</span>}
         </div>
-        <div className="mt-0.5 flex min-w-0 items-center gap-1 text-[12px] text-ink-3">
+        <div className="mt-0.5 flex min-w-0 items-center gap-1 text-[13px] text-ink-3">
           {r.stalled ? (
             <span className="truncate">
               No activity for {elapsed(r.last_activity, now)} — stuck at {step.verb} {step.name} · {closesIn(r.last_activity, timeoutSeconds, now)}
@@ -112,17 +112,17 @@ function RunRow({ r, now, timeoutSeconds, onOpen }: { r: RunningRun; now: number
                 </span>
               ))}
               <KindIcon kind={r.current.kind} size={12} />
-              <span className="truncate text-ink-2">{step.verb} <span className="font-mono text-[11.5px]">{step.name}</span></span>
+              <span className="truncate text-ink-2">{step.verb} <span className="font-mono text-[12.5px]">{step.name}</span></span>
               <span className="num shrink-0">· {elapsed(r.current.started, now)}</span>
             </>
           )}
         </div>
       </div>
-      <div className="num flex items-center gap-4 whitespace-nowrap text-[12px] text-ink-3">
+      <div className="num flex items-center gap-4 whitespace-nowrap text-[13px] text-ink-3">
         <span className="max-md:hidden">{r.done.llm} LLM · {r.done.tools} tools done</span>
         {r.done.tokens > 0 && <span className="max-lg:hidden">{fmtNum(r.done.tokens)} tok · {fmtCost(r.done.cost)}</span>}
         {r.done.errors > 0 && <span className="text-critical">{r.done.errors} failed</span>}
-        <span className={`w-14 text-right text-[13px] font-medium ${r.stalled ? "text-ink-3" : "text-ink"}`}>{elapsed(r.started, now)}</span>
+        <span className={`w-14 text-right text-[14px] font-medium ${r.stalled ? "text-ink-3" : "text-ink"}`}>{elapsed(r.started, now)}</span>
       </div>
     </li>
   );

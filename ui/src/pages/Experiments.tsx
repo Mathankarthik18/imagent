@@ -32,7 +32,7 @@ export function Experiments() {
   return (
     <>
       <PageHeader title="Experiments" meta="Replay real runs with other models and see which does better">
-        <button onClick={newExperiment} className="h-7 rounded-md bg-ink px-3 text-[12.5px] font-medium text-bg">New experiment</button>
+        <button onClick={newExperiment} className="h-7 rounded-md bg-ink px-3 text-[13.5px] font-medium text-bg">New experiment</button>
       </PageHeader>
 
       {!conn.loading && <div className="mb-5"><ConnectionBanner state={conn.state} hosts={conn.runners.map((r) => r.host)} /></div>}
@@ -44,7 +44,7 @@ export function Experiments() {
           action={<button onClick={newExperiment} className="text-accent hover:underline">Start one</button>} />
       ) : (
         <div className="overflow-x-auto rounded-xl border border-line">
-          <table className={`${framedTable} min-w-[860px] text-[12.5px]`}>
+          <table className={`${framedTable} min-w-[860px] text-[13.5px]`}>
             <thead>
               <tr>
                 <th className={`${th} pl-4`}>Experiment</th>
@@ -75,7 +75,7 @@ function ExperimentRow({ e, onOpen }: { e: ExperimentSummary; onOpen: () => void
     <tr className="group cursor-pointer hover:bg-hover" onClick={onOpen}>
       <td className={`${cell} w-[30%] max-w-0 pl-4`}>
         <div className="truncate font-medium text-ink">{e.name}</div>
-        <div className="truncate text-[12px] text-ink-3">{e.agent} · {e.tool_mode === "recorded" ? "recorded tools"
+        <div className="truncate text-[13px] text-ink-3">{e.agent} · {e.tool_mode === "recorded" ? "recorded tools"
           : e.tool_mode === "live" ? <span className="text-critical">all tools live</span> : "live reads"}</div>
       </td>
       <td className={cell}>
@@ -84,7 +84,7 @@ function ExperimentRow({ e, onOpen }: { e: ExperimentSummary; onOpen: () => void
             const judged = r.quality.new + r.quality.tie + r.quality.original;
             const rate = matchRate(r.counts);
             return (
-              <div key={r.name} className="flex items-center gap-2 text-[12px]">
+              <div key={r.name} className="flex items-center gap-2 text-[13px]">
                 <span className="flex w-36 min-w-0 items-center gap-1 truncate font-mono text-ink-2">
                   {r.name === best && <span className="inline-flex text-[#eda100]" title="Best answers so far"><Icon.star size={12} className="" /></span>}{r.name}
                 </span>
@@ -102,13 +102,13 @@ function ExperimentRow({ e, onOpen }: { e: ExperimentSummary; onOpen: () => void
       </td>
       <td className={`${cell} num text-right text-ink-2`}>
         {e.sources} × {e.variants.length}{e.repeats > 1 ? ` × ${e.repeats}` : ""}
-        <div className="text-[11.5px] text-ink-3">runs × variants</div>
+        <div className="text-[12.5px] text-ink-3">runs × variants</div>
       </td>
       <td className={`${cell} w-40`}>
         {e.jobs.pending > 0 ? (
           <span className="flex items-center gap-2 text-accent">
             <span className="h-1.5 w-16 overflow-hidden rounded-full bg-subtle"><span className="block h-full rounded-full bg-accent" style={{ width: `${(finished / Math.max(e.jobs.total, 1)) * 100}%` }} /></span>
-            <span className="num text-[12px]">{finished}/{e.jobs.total}</span>
+            <span className="num text-[13px]">{finished}/{e.jobs.total}</span>
           </span>
         ) : e.jobs.failed === e.jobs.total && e.jobs.total > 0 ? (
           <span className="text-critical">failed</span>

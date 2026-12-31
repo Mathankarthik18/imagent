@@ -40,7 +40,7 @@ export function Drawer({ title, href, onClose, children }: {
         <header className="flex h-11 shrink-0 items-center gap-2 border-b border-line px-4">
           <div className="min-w-0 flex-1 truncate font-medium">{title}</div>
           {href && (
-            <Link to={href} className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[12.5px] text-ink-2 hover:bg-subtle hover:text-ink">
+            <Link to={href} className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-[13.5px] text-ink-2 hover:bg-subtle hover:text-ink">
               Open page <Icon.external size={13} />
             </Link>
           )}

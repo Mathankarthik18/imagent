@@ -41,7 +41,7 @@ export function CollapsibleMarkdown({ text, maxHeight = 420 }: { text: string; m
         {clipped && <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[var(--bg)] to-transparent" />}
       </div>
       {overflows && (
-        <button className="mt-1 text-[12px] text-ink-3 hover:text-ink" onClick={() => setExpanded((e) => !e)}>
+        <button className="mt-1 text-[13px] text-ink-3 hover:text-ink" onClick={() => setExpanded((e) => !e)}>
           {expanded ? "Show less" : `Show all · ${text.length.toLocaleString()} chars`}
         </button>
       )}

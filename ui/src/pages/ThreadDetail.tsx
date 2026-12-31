@@ -38,7 +38,7 @@ export function ThreadDetail() {
   if (summary.isError && summary.error instanceof ApiError && summary.error.status === 404) {
     return (
       <div className="space-y-6">
-        <h1 className="truncate"><CopyId value={threadId} display={threadId} className="text-[14px] font-medium text-ink" /></h1>
+        <h1 className="truncate"><CopyId value={threadId} display={threadId} className="text-[15px] font-medium text-ink" /></h1>
         <RunningStrip threadId={threadId} onOpen={(r) => setPeek(r.trace_id)} />
         <Empty title="No finished runs in this thread yet" hint="If a run is in progress it shows above; this page fills in as spans finish." />
         {peek && <TracePeek traceId={peek} onClose={() => setPeek(null)} />}
@@ -55,17 +55,17 @@ export function ThreadDetail() {
   return (
     <div className="space-y-8">
       <div>
-        <nav className="mb-2 flex items-center gap-1.5 text-[12.5px] text-ink-3">
+        <nav className="mb-2 flex items-center gap-1.5 text-[13.5px] text-ink-3">
           <Link to={pp("/traces")} className="hover:text-ink">Traces</Link><span>/</span><span>Thread</span>
         </nav>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h1 className="min-w-0 truncate"><CopyId value={threadId} display={threadId} className="text-[14px] font-medium text-ink" /></h1>
-          <span className="flex flex-wrap items-center gap-x-3 text-[12.5px] text-ink-3">
+          <h1 className="min-w-0 truncate"><CopyId value={threadId} display={threadId} className="text-[15px] font-medium text-ink" /></h1>
+          <span className="flex flex-wrap items-center gap-x-3 text-[13.5px] text-ink-3">
             <span>{s.project}</span>
             {s.agents.length > 0 && <span>{s.agents.join(", ")}</span>}
             <span className="num">{fmtTime(s.first_seen)} → {fmtTime(s.last_seen)}</span>
             {s.users.length > 0 && <span>{s.users.join(", ")}</span>}
-            {s.tags.map((t) => <span key={t} className="rounded bg-subtle px-1.5 text-[11.5px] text-ink-2">{t}</span>)}
+            {s.tags.map((t) => <span key={t} className="rounded bg-subtle px-1.5 text-[12.5px] text-ink-2">{t}</span>)}
           </span>
         </div>
       </div>
@@ -104,11 +104,11 @@ export function ThreadDetail() {
         <div className="space-y-8">
           <Section title="Models">
             <MiniTable rows={summary.data.by_model.map((m) => [
-              <span key="m" className="font-mono text-[12px]">{m.model || "unknown"}</span>, `${m.calls}×`, fmtCost(m.cost_usd)])} />
+              <span key="m" className="font-mono text-[13px]">{m.model || "unknown"}</span>, `${m.calls}×`, fmtCost(m.cost_usd)])} />
           </Section>
           <Section title="Tools">
             <MiniTable rows={summary.data.by_tool.map((t) => [
-              <span key="t" className="font-mono text-[12px]">{t.name}</span>,
+              <span key="t" className="font-mono text-[13px]">{t.name}</span>,
               <span key="c">{t.calls}×{t.errors > 0 && <span className="text-critical"> · {t.errors} failed</span>}</span>,
               fmtDuration(t.avg_ms)])} />
           </Section>
@@ -125,7 +125,7 @@ function TurnRow({ index, trace: t, mode, onOpen }: { index: number; trace: Trac
   const output = turnOutput(t.output_preview);
   return (
     <li className="py-4">
-      <div className="mb-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px]">
+      <div className="mb-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13.5px]">
         <span className="num w-5 text-right text-ink-3">{index}</span>
         <KindIcon kind={t.kind} size={13} />
         <button onClick={onOpen} className="font-medium hover:underline">{t.name}</button>
@@ -146,7 +146,7 @@ function TurnRow({ index, trace: t, mode, onOpen }: { index: number; trace: Trac
         <div className="space-y-3 pl-8">
           <Message who="in" turn={input} />
           {t.error_count > 0 && (
-            <div className="flex items-start gap-2 font-mono text-[12px] leading-5 text-critical">
+            <div className="flex items-start gap-2 font-mono text-[13px] leading-5 text-critical">
               <Icon.x size={14} className="mt-px shrink-0" /><span className="min-w-0 flex-1">{t.error_message || `${t.error_count} span(s) failed`}</span>
               <button onClick={onOpen} className="shrink-0 font-sans text-ink-3 hover:text-ink">Inspect</button>
             </div>
@@ -166,14 +166,14 @@ function Message({ who, turn }: { who: "in" | "out"; turn: Turn }) {
   const label = who === "in" ? (turn.isMessage ? "User" : "Input") : (turn.isMessage ? "Assistant" : "Output");
   return (
     <div className="grid grid-cols-[72px_minmax(0,1fr)] gap-3">
-      <span className={`pt-px text-[12px] ${who === "in" ? "text-ink" : "text-[#0f8a5f] dark:text-[#4cc79a]"}`}>{label}</span>
+      <span className={`pt-px text-[13px] ${who === "in" ? "text-ink" : "text-[#0f8a5f] dark:text-[#4cc79a]"}`}>{label}</span>
       <div>
-        {turn.note ? <span className="text-[12.5px] text-ink-3">{turn.note}</span>
+        {turn.note ? <span className="text-[13.5px] text-ink-3">{turn.note}</span>
           : !turn.text ? <span className="text-ink-3">Not captured</span>
           : turn.isMessage ? <CollapsibleMarkdown text={turn.text} maxHeight={320} />
           : <>
-              <pre className="whitespace-pre-wrap break-words font-mono text-[12px] text-ink-2">{text}</pre>
-              {long && <button className="mt-1 text-[12px] text-ink-3 hover:text-ink" onClick={() => setExpanded((e) => !e)}>{expanded ? "Show less" : "Show all"}</button>}
+              <pre className="whitespace-pre-wrap break-words font-mono text-[13px] text-ink-2">{text}</pre>
+              {long && <button className="mt-1 text-[13px] text-ink-3 hover:text-ink" onClick={() => setExpanded((e) => !e)}>{expanded ? "Show less" : "Show all"}</button>}
             </>}
       </div>
     </div>
@@ -190,13 +190,13 @@ function PerRunChart({ title, items, dataKey, format, onOpen }: {
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: 0 }} barCategoryGap={3}>
             <CartesianGrid stroke="var(--grid)" vertical={false} />
-            <XAxis dataKey="run" tick={{ fill: "var(--text-3)", fontSize: 11 }} tickLine={false} axisLine={{ stroke: "var(--border)" }} minTickGap={6} />
-            <YAxis tick={{ fill: "var(--text-3)", fontSize: 11 }} tickLine={false} axisLine={false} width={52} tickFormatter={(v: number) => format(v)} />
+            <XAxis dataKey="run" tick={{ fill: "var(--text-3)", fontSize: 12 }} tickLine={false} axisLine={{ stroke: "var(--border)" }} minTickGap={6} />
+            <YAxis tick={{ fill: "var(--text-3)", fontSize: 12 }} tickLine={false} axisLine={false} width={52} tickFormatter={(v: number) => format(v)} />
             <Tooltip cursor={{ fill: "var(--subtle)" }} content={({ active, payload }) => {
               const t = active && payload?.[0]?.payload as (TraceSummary & { run: string }) | undefined;
               if (!t) return null;
               return (
-                <div className="rounded-md border border-line bg-bg px-3 py-2 text-[12px] shadow-lg">
+                <div className="rounded-md border border-line bg-bg px-3 py-2 text-[13px] shadow-lg">
                   <div className="font-medium">Run {t.run} · {t.name}</div>
                   <div className="text-ink-3">{fmtTime(t.start_time)}</div>
                   <div className="num mt-1">{format(t[dataKey])}{t.error_count > 0 && <span className="text-critical"> · failed</span>}</div>
@@ -215,7 +215,7 @@ function PerRunChart({ title, items, dataKey, format, onOpen }: {
 }
 
 function Label({ children }: { children: ReactNode }) {
-  return <h4 className="mb-2 text-[12px] font-medium text-ink-3">{children}</h4>;
+  return <h4 className="mb-2 text-[13px] font-medium text-ink-3">{children}</h4>;
 }
 
 function MiniTable({ rows }: { rows: ReactNode[][] }) {
