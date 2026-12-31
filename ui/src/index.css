@@ -82,6 +82,11 @@ body {
 }
 .num { font-variant-numeric: tabular-nums; }
 ::selection { background: var(--accent-soft); }
+/* Whatever is focused or ticked shows in the brand orange, not the browser's blue. */
+:root { accent-color: var(--accent); }
+@layer base {
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+}
 * { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
 kbd {
   font-family: var(--font-mono);

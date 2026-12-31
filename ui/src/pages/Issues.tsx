@@ -98,7 +98,7 @@ export function Issues() {
             const n = (issues.data ?? []).filter((i) => !k || i.kind === k).length;
             return (
               <button key={k || "all"} onClick={() => setParam("kind", k)}
-                className={`h-7 rounded-full border px-3 text-[12px] ${kind === k ? "border-ink/40 bg-subtle font-medium text-ink" : "border-line text-ink-2 hover:border-line-strong hover:text-ink"}`}>
+                className={`h-7 rounded-full border px-3 text-[12px] ${kind === k ? "border-accent bg-accent-soft font-medium text-accent" : "border-line text-ink-2 hover:border-line-strong hover:text-ink"}`}>
                 {k ? ISSUE_KIND[k as IssueKind] ?? k : "All"} <span className="text-ink-3">{n}</span>
               </button>
             );

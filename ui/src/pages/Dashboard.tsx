@@ -68,7 +68,7 @@ export function Dashboard() {
         <div role="tablist" className="flex gap-6 border-b border-line">
           {TABS.map((t) => (
             <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => pick(t.id)}
-              className={`-mb-px border-b-2 pb-2.5 pt-1 text-[13.5px] ${tab === t.id ? "border-ink font-semibold text-ink" : "border-transparent text-ink-3 hover:text-ink-2"}`}>
+              className={`-mb-px border-b-2 pb-2.5 pt-1 text-[13.5px] ${tab === t.id ? "border-accent font-semibold text-accent" : "border-transparent text-ink-3 hover:text-ink-2"}`}>
               {t.label}
             </button>
           ))}
@@ -490,11 +490,11 @@ function TimePick({ value, onChange }: { value: string; onChange: (v: string) =>
     document.addEventListener("keydown", esc);
     return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", esc); };
   }, [open]);
-  const cell = (on: boolean) => `h-7 rounded-md text-[12px] num ${on ? "bg-ink font-medium text-bg" : "text-ink-2 hover:bg-subtle hover:text-ink"}`;
+  const cell = (on: boolean) => `h-7 rounded-md text-[12px] num ${on ? "bg-accent font-medium text-bg" : "text-ink-2 hover:bg-subtle hover:text-ink"}`;
   return (
     <div ref={ref} className="relative">
       <button onClick={() => setOpen(!open)} aria-haspopup="dialog" aria-expanded={open}
-        className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[12.5px] text-ink num ${open ? "border-line-strong" : "border-line hover:border-line-strong"}`}>
+        className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[12.5px] text-ink num ${open ? "border-accent" : "border-line hover:border-line-strong"}`}>
         <Icon.clock size={12} className="text-ink-3" />{value}
       </button>
       {open && (

@@ -81,7 +81,7 @@ export function Layout() {
           {inProject && NAV.map((n) => (
             <NavLink key={n.to} to={pp(n.to)} end={n.to === "/"} title={collapsed ? `${n.label}  (g ${n.key})` : undefined}
               className={({ isActive }) =>
-                `group flex h-8 items-center gap-2.5 rounded-md text-[13px] ${collapsed ? "justify-center" : "pl-1.5 pr-2.5"} ${isActive ? "bg-subtle font-medium text-ink" : "text-ink-2 hover:bg-hover hover:text-ink"}`}>
+                `group flex h-8 items-center gap-2.5 rounded-md text-[13px] ${collapsed ? "justify-center" : "pl-1.5 pr-2.5"} ${isActive ? "bg-accent-soft font-medium text-accent" : "text-ink-2 hover:bg-hover hover:text-ink"}`}>
               {({ isActive }) => (
                 <>
                   {/* Active page: the icon as a brand tile — light glyph on ink, the node lit in ember (like the feature icons). */}
@@ -125,7 +125,7 @@ export function Layout() {
           <nav className="flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:hidden">
             {inProject && NAV.map((n) => (
               <NavLink key={n.to} to={pp(n.to)} end={n.to === "/"}
-                className={({ isActive }) => `rounded px-2 py-1 ${isActive ? "font-medium text-ink" : "text-ink-3"}`}>{n.label}</NavLink>
+                className={({ isActive }) => `rounded px-2 py-1 ${isActive ? "font-medium text-accent" : "text-ink-3"}`}>{n.label}</NavLink>
             ))}
           </nav>
           {inProject && <Activity />}
@@ -244,7 +244,7 @@ function ProjectSwitcher({ collapsed = false }: { collapsed?: boolean }) {
         <div className={`absolute top-11 z-30 ${collapsed ? "left-2 w-56" : "inset-x-2"} overflow-hidden rounded-lg border border-line bg-bg py-1 shadow-[0_12px_32px_-8px_rgb(0_0_0/0.3)]`}>
           {(list.data?.projects ?? []).map((p) => (
             <button key={p.id} onClick={() => navigate(pp("/", p.id))}
-              className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-[12.5px] hover:bg-hover ${p.id === project ? "font-medium text-ink" : "text-ink-2"}`}>
+              className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-[12.5px] hover:bg-hover ${p.id === project ? "bg-accent-soft font-medium text-accent" : "text-ink-2"}`}>
               <span className="truncate">{p.name}</span>
               {p.id === project && <Icon.check size={12} className="ml-auto shrink-0" />}
             </button>

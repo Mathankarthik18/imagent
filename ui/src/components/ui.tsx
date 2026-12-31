@@ -105,7 +105,7 @@ export function Select({ value, onChange, options, placeholder, label }: {
 }) {
   return (
     <select aria-label={label ?? placeholder} value={value} onChange={(e) => onChange(e.target.value)}
-      className={`ghost ${controlCls} max-w-56 ${value ? "border-line-strong text-ink" : "text-ink-2"}`}>
+      className={`ghost ${controlCls} max-w-56 ${value ? "border-accent text-accent" : "text-ink-2"}`}>
       <option value="">{placeholder}</option>
       {options.map((o) => <option key={o} value={o}>{o}</option>)}
     </select>
@@ -119,7 +119,7 @@ export function Segmented<T extends string>({ value, onChange, options }: {
     <div className="inline-flex h-7 items-center rounded-md bg-subtle p-0.5" role="tablist">
       {options.map((o) => (
         <button key={o.id} role="tab" aria-selected={value === o.id} onClick={() => onChange(o.id)}
-          className={`h-6 rounded-[5px] px-2.5 text-[12px] font-medium ${value === o.id ? "bg-bg text-ink shadow-[0_0_0_1px_var(--border)]" : "text-ink-3 hover:text-ink-2"}`}>
+          className={`h-6 rounded-[5px] px-2.5 text-[12px] font-medium ${value === o.id ? "bg-bg text-accent shadow-[0_0_0_1px_var(--accent)]" : "text-ink-3 hover:text-ink-2"}`}>
           {o.label}
         </button>
       ))}

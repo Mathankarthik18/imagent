@@ -73,7 +73,7 @@ export function Evals() {
       <div role="tablist" className="flex gap-6 overflow-x-auto overflow-y-hidden border-b [scrollbar-width:none] border-line">
         {TABS.map((t) => (
           <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setParams({ tab: t.id }, { replace: true })}
-            className={`-mb-px whitespace-nowrap border-b-2 pb-2.5 pt-1 text-[13.5px] ${tab === t.id ? "border-ink font-semibold text-ink" : "border-transparent text-ink-3 hover:text-ink-2"}`}>{t.label}</button>
+            className={`-mb-px whitespace-nowrap border-b-2 pb-2.5 pt-1 text-[13.5px] ${tab === t.id ? "border-accent font-semibold text-accent" : "border-transparent text-ink-3 hover:text-ink-2"}`}>{t.label}</button>
         ))}
       </div>
       {st.isError ? <ErrorBox error={st.error} /> : !st.data ? <Spinner /> : tab === "results" || tab === "chats" ? <EvalResultsView key={tab} st={st.data} chats={tab === "chats"} />
@@ -225,7 +225,7 @@ function SetTab({ d, on, pick }: { d: EvalDatasetRow; on: boolean; pick: () => v
   const [last, prev] = d.runs.filter((r) => r.score != null && r.status === "done");
   const delta = last && prev && last.hash === prev.hash ? Math.round(last.score!) - Math.round(prev.score!) : 0;
   return (
-    <button role="tab" aria-selected={on} onClick={pick} className={`rounded-lg border px-3.5 py-2.5 text-left ${on ? "border-ink-3 bg-subtle" : "border-line hover:border-line-strong"}`}>
+    <button role="tab" aria-selected={on} onClick={pick} className={`rounded-lg border px-3.5 py-2.5 text-left ${on ? "border-accent bg-accent-soft" : "border-line hover:border-line-strong"}`}>
       <span className={`block truncate text-[13px] ${on ? "font-semibold text-ink" : "font-medium text-ink-2"}`}>{d.name}</span>
       <span className="num mt-0.5 flex items-baseline gap-2 text-[12px] text-ink-3">
         {d.items} question{d.items === 1 ? "" : "s"}

@@ -75,7 +75,7 @@ export function CommandPalette() {
           {commands.map((c, i) => (
             <li key={c.id}>
               <button onMouseEnter={() => setActive(i)} onClick={c.run}
-                className={`flex h-9 w-full items-center justify-between rounded-md px-3 text-left ${i === active ? "bg-subtle text-ink" : "text-ink-2"}`}>
+                className={`flex h-9 w-full items-center justify-between rounded-md px-3 text-left ${i === active ? "bg-accent-soft text-accent" : "text-ink-2"}`}>
                 {c.label}
                 {c.hint && <span className="font-mono text-[11px] text-ink-3">{c.hint}</span>}
               </button>

@@ -52,7 +52,7 @@ export function ProjectSettings() {
               <div className="hidden px-2.5 pb-1 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-ink-3 md:block">{g}</div>
               {SECTIONS.filter((x) => x.group === g).map((x) => (
                 <button key={x.id} onClick={() => setParams(x.id === "general" ? {} : { s: x.id })}
-                  className={`flex h-8 shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-2.5 text-left text-[13px] ${section === x.id ? "bg-subtle font-medium text-ink" : "text-ink-2 hover:bg-hover hover:text-ink"}`}>
+                  className={`flex h-8 shrink-0 items-center gap-2 whitespace-nowrap rounded-md px-2.5 text-left text-[13px] ${section === x.id ? "bg-accent-soft font-medium text-accent" : "text-ink-2 hover:bg-hover hover:text-ink"}`}>
                   {x.label}<span className="ml-auto">{status[x.id]}</span>
                 </button>
               ))}
@@ -431,7 +431,7 @@ function RepoPicker({ project: p, app, onSaved }: { project: Project; app?: Gith
             : shown.length === 0 ? <div className="px-3 py-2 text-[12.5px] text-ink-3">No repositories{filter ? " match" : ""}.</div>
             : shown.map((r) => (
               <button key={r.full_name} onClick={() => pick(r)}
-                className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-[12.5px] hover:bg-hover ${repo === r.full_name ? "bg-subtle" : ""}`}>
+                className={`flex w-full items-center gap-2 px-3 py-1.5 text-left text-[12.5px] hover:bg-hover ${repo === r.full_name ? "bg-accent-soft" : ""}`}>
                 <span className="truncate font-mono text-ink">{r.full_name}</span>
                 {r.private && <span className="rounded bg-subtle px-1 text-[10.5px] text-ink-3">private</span>}
                 {repo === r.full_name && <Icon.check size={13} className="ml-auto text-good" />}
@@ -577,9 +577,9 @@ function EngineSettingsBlock({ project: p, judgeOn, onSaved, go }: {
                     const on = e.categories.includes(id);
                     return (
                       <button key={id} onClick={() => set({ categories: toggle(e.categories, id) })}
-                        className={`rounded-lg border px-3 py-2.5 text-left transition-colors ${on ? "border-line-strong bg-subtle/60" : "border-line opacity-70 hover:border-line-strong hover:opacity-100"}`}>
+                        className={`rounded-lg border px-3 py-2.5 text-left transition-colors ${on ? "border-accent/40" : "border-line opacity-70 hover:border-line-strong hover:opacity-100"}`}>
                         <span className="flex items-center gap-2">
-                          <span className={`flex size-4 shrink-0 items-center justify-center rounded border ${on ? "border-ink bg-ink text-bg" : "border-line-strong"}`}>
+                          <span className={`flex size-4 shrink-0 items-center justify-center rounded border ${on ? "border-accent bg-accent text-bg" : "border-line-strong"}`}>
                             {on && <Icon.check size={11} />}
                           </span>
                           <span className="text-[13px] font-medium text-ink">{c.label}</span>
@@ -619,7 +619,7 @@ function EngineSettingsBlock({ project: p, judgeOn, onSaved, go }: {
               <div className="grid grid-cols-3 gap-2">
                 {(Object.keys(LEVEL_LABEL) as EngineSettings["level"][]).map((l) => (
                   <button key={l} onClick={() => set({ level: l })}
-                    className={`rounded-lg border px-3 py-2 text-left ${e.level === l ? "border-ink/40 bg-subtle" : "border-line hover:border-line-strong"}`}>
+                    className={`rounded-lg border px-3 py-2 text-left ${e.level === l ? "border-accent bg-accent-soft" : "border-line hover:border-line-strong"}`}>
                     <span className="block text-[13px] font-medium text-ink">{LEVEL_LABEL[l]}</span>
                     <span className="block text-[11.5px] text-ink-3">{meta.data?.levels[l]} runs</span>
                   </button>

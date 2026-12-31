@@ -51,7 +51,7 @@ export function ModelPicker({ value, onChange, options, placeholder = "Search or
               )}
               <button type="button" role="option" aria-selected={i === active} tabIndex={-1}
                 onMouseEnter={() => setActive(i)} onMouseDown={(e) => e.preventDefault()} onClick={() => choose(o.id)}
-                className={`flex w-full items-center gap-3 px-3 py-1 text-left ${i === active ? "bg-hover" : ""}`}>
+                className={`flex w-full items-center gap-3 px-3 py-1 text-left ${i === active ? "bg-accent-soft" : ""}`}>
                 <span className="truncate font-mono text-[12px] text-ink">{o.id}</span>
                 {o.note && <span className="num ml-auto shrink-0 text-[11px] text-ink-3">{o.note}</span>}
               </button>

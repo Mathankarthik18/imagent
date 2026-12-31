@@ -124,8 +124,8 @@ export function NewExperiment({ onClose, preselected = [], rootName, focusAgent 
             <li key={s} className="flex items-center gap-1">
               {i > 0 && <span className="mx-1 h-px w-5 bg-line-strong" />}
               <button disabled={!canOpen(i)} onClick={() => setStep(i)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 disabled:cursor-default ${i === step ? "font-medium text-ink" : "text-ink-3 enabled:hover:text-ink"}`}>
-                <span className={`grid size-5 place-items-center rounded-full text-[11px] font-semibold ${i === step ? "bg-ink text-bg" : i < step ? "bg-good/15 text-good" : "bg-subtle text-ink-3"}`}>
+                className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 disabled:cursor-default ${i === step ? "font-medium text-accent" : "text-ink-3 enabled:hover:text-ink"}`}>
+                <span className={`grid size-5 place-items-center rounded-full text-[11px] font-semibold ${i === step ? "bg-accent text-bg" : i < step ? "bg-good/15 text-good" : "bg-subtle text-ink-3"}`}>
                   {i < step ? <Icon.check size={11} /> : i + 1}
                 </span>
                 {s}
@@ -218,7 +218,7 @@ export function NewExperiment({ onClose, preselected = [], rootName, focusAgent 
                       <div className="inline-flex rounded-md bg-subtle p-0.5">
                         {[1, 2, 3, 5].map((n) => (
                           <button key={n} onClick={() => setRepeats(n)}
-                            className={`h-6 rounded-[5px] px-2.5 text-[12px] font-medium ${repeats === n ? "bg-bg text-ink shadow-[0_0_0_1px_var(--border)]" : "text-ink-3"}`}>{n}×</button>
+                            className={`h-6 rounded-[5px] px-2.5 text-[12px] font-medium ${repeats === n ? "bg-bg text-accent shadow-[0_0_0_1px_var(--accent)]" : "text-ink-3"}`}>{n}×</button>
                         ))}
                       </div>
                       <p className="mt-1.5 max-w-[220px] text-[12px] text-ink-3">Repeat to see how consistent the model is.</p>

@@ -61,7 +61,7 @@ export function SpanPanel({ span }: { span: Span }) {
       <div className="flex shrink-0 gap-4 border-b border-line px-4">
         {tabs.map(([id, label]) => (
           <button key={id} onClick={() => setTab(id)}
-            className={`-mb-px h-9 border-b-2 text-[12.5px] ${tab === id ? "border-ink font-medium text-ink" : "border-transparent text-ink-3 hover:text-ink-2"}`}>
+            className={`-mb-px h-9 border-b-2 text-[12.5px] ${tab === id ? "border-accent font-medium text-accent" : "border-transparent text-ink-3 hover:text-ink-2"}`}>
             {label}
           </button>
         ))}

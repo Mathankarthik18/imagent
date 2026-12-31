@@ -442,7 +442,7 @@ export function FlowView({ spans, selectedId, onSelect, player }: {
           <span key={c.key} className="inline-flex items-center gap-1">
             {i > 0 && <Icon.chevronRight size={11} className="text-ink-3" />}
             <button onClick={() => setPath(path.slice(0, c.depth))} disabled={i === crumbs.length - 1}
-              className={i === crumbs.length - 1 ? "font-medium text-ink" : "text-ink-3 hover:text-ink"}>{c.label}</button>
+              className={i === crumbs.length - 1 ? "font-medium text-accent" : "text-ink-3 hover:text-ink"}>{c.label}</button>
           </span>
         ))}
       </div>
@@ -455,7 +455,7 @@ export function FlowView({ spans, selectedId, onSelect, player }: {
         <div className="inline-flex h-[26px] items-center rounded-md border border-line bg-bg/90 p-0.5 text-[11.5px] backdrop-blur" role="tablist" aria-label="Layout direction">
           {(["TB", "LR"] as const).map((d) => (
             <button key={d} onClick={() => setDir(d)} aria-selected={dir === d} title={d === "TB" ? "Top to bottom" : "Left to right"}
-              className={`h-5 rounded px-1.5 ${dir === d ? "bg-subtle font-medium text-ink" : "text-ink-3 hover:text-ink"}`}>
+              className={`h-5 rounded px-1.5 ${dir === d ? "bg-accent-soft font-medium text-accent" : "text-ink-3 hover:text-ink"}`}>
               {d === "TB" ? "↓ Vertical" : "→ Horizontal"}
             </button>
           ))}

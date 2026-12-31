@@ -47,7 +47,7 @@ export function RangePicker() {
             const active = range.kind === "preset" && range.id === r.id;
             return (
               <button key={r.id} onClick={() => { setRange({ kind: "preset", id: r.id }); setOpen(false); }}
-                className={`flex h-8 w-full items-center justify-between rounded-md px-2.5 text-left ${active ? "bg-subtle text-ink" : "text-ink-2 hover:bg-hover hover:text-ink"}`}>
+                className={`flex h-8 w-full items-center justify-between rounded-md px-2.5 text-left ${active ? "bg-accent-soft text-accent" : "text-ink-2 hover:bg-hover hover:text-ink"}`}>
                 {r.label}
                 <span className="font-mono text-[11px] text-ink-3">{r.short}</span>
               </button>
