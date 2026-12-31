@@ -17,7 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from opentelemetry.proto.collector.trace.v1.trace_service_pb2 import ExportTraceServiceResponse
 
-from . import agent_view, blueprints, checks, cost, fix_chat, compare, db, diagnose, engine, evals, experiments, github, investigator, learning, rules, screener, judge, live, price_sync, projects, queries, stitch
+from . import activity, agent_view, blueprints, checks, cost, fix_chat, compare, db, diagnose, engine, evals, experiments, github, investigator, learning, rules, screener, judge, live, price_sync, projects, queries, stitch
 from . import pricing
 from .config import settings
 from .ingest import decode_request, split_rows
@@ -226,6 +226,12 @@ async def api_rotate_project_key(project_id: str) -> dict:
 async def api_running(project: str | None = None) -> dict:
     """Runs in progress right now, with their current step and progress so far."""
     return await live.running_runs(project or None)
+
+
+@app.get("/api/activity", dependencies=read)
+async def api_activity(project: str) -> dict:
+    """Everything happening now: live runs of the app, and imagent's own work on them."""
+    return await activity.now(project)
 
 
 @app.get("/api/latest", dependencies=read)
@@ -925,6 +931,8 @@ class EvalSettingsIn(BaseModel):
     model: str | None = Field(None, max_length=200)
     channels: list[str] | None = Field(None, max_length=20)
     checklist: list[dict] | None = Field(None, max_length=20)
+    chats: bool | None = None
+    chat_checklist: list[dict] | None = Field(None, max_length=20)
 
 
 class DatasetIn(BaseModel):
@@ -932,6 +940,7 @@ class DatasetIn(BaseModel):
     description: str | None = Field(None, max_length=1000)
     identity: dict[str, str | None] | None = None
     deleted: bool = False
+    from_chats: int = Field(0, ge=0, le=50)   # when creating: start with this many real questions
 
 
 class EvalItemIn(BaseModel):
@@ -939,6 +948,11 @@ class EvalItemIn(BaseModel):
     expected: list[str] | None = Field(None, max_length=10)
     channel: str = Field("", max_length=40)
     trace_id: str = Field("", max_length=64)
+
+
+class EvalSuggestIn(BaseModel):
+    n: int = Field(8, ge=1, le=20)
+    about: str = Field("", max_length=500)
 
 
 class EvalItemPatch(BaseModel):
@@ -972,14 +986,14 @@ async def api_evals_settings(project: str, body: EvalSettingsIn) -> dict:
 
 
 @app.get("/api/evals/{project}/results", dependencies=read)
-async def api_evals_results(project: str, f: F, only: str = "", channel: str = "") -> dict:
-    return await evals.results(project, f.start, f.end, only=only, channel=channel)
+async def api_evals_results(project: str, f: F, only: str = "", channel: str = "", chats: bool = False) -> dict:
+    return await evals.results(project, f.start, f.end, only=only, channel=channel, chats=chats)
 
 
 @app.post("/api/evals/{project}/recent", dependencies=read)
-async def api_evals_recent(project: str, limit: int = Query(20, ge=1, le=100)) -> dict:
-    """Score past chats that have no score yet."""
-    return {"started": await _evals(evals.evaluate_recent(project, limit))}
+async def api_evals_recent(project: str, limit: int = Query(20, ge=1, le=100), chats: bool = False) -> dict:
+    """Score past answers, or whole conversations, that have no score yet."""
+    return {"started": await _evals(evals.evaluate_recent(project, limit, chats=chats))}
 
 
 @app.get("/api/evals/{project}/traces/{trace_id}", dependencies=read)
@@ -990,6 +1004,20 @@ async def api_eval_trace(project: str, trace_id: str) -> dict:
 @app.post("/api/evals/{project}/traces/{trace_id}", dependencies=read)
 async def api_eval_trace_now(project: str, trace_id: str) -> dict:
     return {"result": await _evals(evals.evaluate_trace(project, trace_id))}
+
+
+@app.get("/api/evals/{project}/results/{result_id:path}", dependencies=read)
+async def api_eval_result(project: str, result_id: str) -> dict:
+    r = await evals.result_detail(project, result_id)
+    if not r:
+        raise HTTPException(status_code=404, detail="score not found")
+    return r
+
+
+@app.post("/api/evals/{project}/results/{result_id:path}/explain", dependencies=read)
+async def api_eval_explain(project: str, result_id: str) -> dict:
+    """Grade one scored answer again with the project's AI model, this time with reasons."""
+    return {"result": await _evals(evals.explain(project, result_id))}
 
 
 @app.get("/api/evals/{project}/identities", dependencies=read)
@@ -1009,7 +1037,8 @@ async def api_datasets(project: str) -> list[dict]:
 
 @app.post("/api/evals/{project}/datasets", dependencies=read)
 async def api_dataset_create(project: str, body: DatasetIn) -> dict:
-    return await _evals(evals.save_dataset(project, name=body.name or "", description=body.description, identity=body.identity))
+    d = await _evals(evals.save_dataset(project, name=body.name or "", description=body.description, identity=body.identity))
+    return d | {"added": await _evals(evals.fill_from_chats(project, d["id"], body.from_chats)) if body.from_chats else 0}
 
 
 @app.get("/api/evals/{project}/datasets/{did}", dependencies=read)
@@ -1030,6 +1059,12 @@ async def api_dataset_edit(project: str, did: str, body: DatasetIn) -> dict:
 async def api_dataset_item(project: str, did: str, body: EvalItemIn) -> dict:
     return await _evals(evals.add_item(project, did, question=body.question, expected=body.expected, channel=body.channel,
                                        trace_id=body.trace_id))
+
+
+@app.post("/api/evals/{project}/datasets/{did}/suggest", dependencies=read)
+async def api_dataset_suggest(project: str, did: str, body: EvalSuggestIn) -> dict:
+    """Draft questions from what people really ask. Nothing is added until someone picks them."""
+    return {"questions": await _evals(evals.suggest(project, did, body.n, body.about))}
 
 
 @app.patch("/api/evals/{project}/items/{item_id}", dependencies=read)
@@ -1055,6 +1090,17 @@ async def api_eval_run(project: str, run_id: str) -> dict:
 @app.post("/api/evals/{project}/runs/{run_id}/cancel", dependencies=read)
 async def api_eval_run_cancel(project: str, run_id: str) -> dict:
     return {"cancelled": await evals.cancel_run(project, run_id)}
+
+
+class EvalRunPatch(BaseModel):
+    deleted: bool
+
+
+@app.patch("/api/evals/{project}/runs/{run_id}", dependencies=read)
+async def api_eval_run_edit(project: str, run_id: str, body: EvalRunPatch) -> dict:
+    """Delete a finished run, or undo that."""
+    await _evals(evals.set_run_deleted(project, run_id, body.deleted))
+    return {"ok": True}
 
 
 @app.get("/api/stats", dependencies=read)

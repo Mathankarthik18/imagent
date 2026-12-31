@@ -121,6 +121,12 @@ export interface ThreadDetailSummary {
 
 export const NO_THREAD = "__none__";
 
+/** imagent's own work in progress. */
+export interface Work {
+  kind: "dataset" | "experiment" | "scoring" | "screening" | "diagnosing"; label: string; to: string; active: boolean;
+  version?: string; done?: number; total?: number; count?: number;
+}
+
 /** A run in progress (server: /api/running). */
 export interface RunningRun {
   trace_id: string;
@@ -502,15 +508,24 @@ export interface DiagnosisResult {
   code_error: string; model: string; cost: number; at: string; trace_id?: string; fix_branch?: FixBranch;
   fix_from?: { message: string; at: string };
 }
-export type EvalMark = "pass" | "partial" | "fail" | "na";
+export type EvalMark = "pass" | "partial" | "fail" | "na" | "unsure";
 export interface EvalCheck { id: string; name: string; description: string; weight: number; critical: boolean; on: boolean }
 export interface EvalResult {
   id: string; trace_id: string; run_id: string; item_id: string; status: "done" | "skipped" | "error"; channel: string; user_name: string;
   question: string; answer: string; score: number; passed: boolean; summary: string; model: string; judge_cost: number; run_cost: number;
-  duration_ms: number; run_start: string; checks: { id: string; name: string; weight: number; critical: boolean; result: EvalMark; reason: string }[];
+  duration_ms: number; run_start: string; created_at: string; checks: { id: string; name: string; weight: number; critical: boolean; result: EvalMark; reason: string; p?: number; quick?: EvalMark }[];
+  /** a whole conversation (run_id "chat") */
+  thread_id?: string; chat?: { id: string; score: number; passed: boolean; run_start: string } | null;
+  turns?: { trace_id: string; question: string; answer: string; tools: string[]; at: string }[];
 }
-export interface EvalSettings { enabled: boolean; threshold: number; monthly_cap_usd: number; model: string; channels: string[]; checklist: EvalCheck[] }
-export interface EvalStatus { settings: EvalSettings; month_spend: number; judge_model: string; channels_7d: Record<string, number>; judging: number; problem: string }
+/** A score with what's needed to check it. */
+export interface EvalResultDetail extends EvalResult {
+  stored: boolean; facts: string; expected: string[];
+  lookups: { span_id: string; name: string; status: string; duration_ms: number; input: string; output: string }[];
+}
+export interface EvalSuggestion { question: string; expected: string[]; why: string }
+export interface EvalSettings { enabled: boolean; threshold: number; monthly_cap_usd: number; model: string; channels: string[]; checklist: EvalCheck[]; chats: boolean; chat_checklist: EvalCheck[] }
+export interface EvalStatus { settings: EvalSettings; month_spend: number; judge_model: string; explain_model: string; channels_7d: Record<string, number>; judging: number; problem: string }
 export interface EvalResults {
   n: number; failed: number; score: number | null; rows: EvalResult[]; days: { day: string; n: number; failed: number; score: number }[];
   checks: ({ id: string; name: string } & Record<EvalMark, number>)[];
@@ -519,10 +534,15 @@ export interface EvalRun {
   id: string; dataset_id: string; agent: string; version: string; note: string; status: "running" | "done"; created_at: string; hash: string; model: string;
   total: number; answered: number; graded: number; passed: number; score: number | null; run_cost: number; judge_cost: number; avg_ms: number | null;
 }
-export interface EvalRunDetail extends EvalRun { items: { id: string; question: string; expected: string[]; results: EvalResult[] }[] }
+export type EvalAskState = "answering" | "waiting" | "scoring" | "scored";
+export interface EvalLive {
+  states: Record<string, EvalAskState>; asked: number; left: number; seconds_left: number | null; connected: boolean;
+  current: { item_id: string; number: number; seconds: number; step: string; steps: number; quiet_seconds: number | null } | null;
+}
+export interface EvalRunDetail extends EvalRun { live: EvalLive | null; items: { id: string; question: string; expected: string[]; results: EvalResult[] }[] }
 export interface EvalItem { id: string; question: string; history: string; expected: string[]; channel: string; source_trace_id: string }
 export interface EvalIdentity { user_id: string; org_id: string; role: string; user_name: string; runs?: number }
-export interface EvalDatasetRow { id: string; name: string; description: string; items: number; runs: EvalRun[] }
+export interface EvalDatasetRow { id: string; name: string; description: string; items: number; with_points: number; sample: string[]; asks_as: string; runs: EvalRun[] }
 export interface EvalDatasetDetail { id: string; name: string; description: string; identity: Partial<EvalIdentity>; items: EvalItem[]; runs: EvalRun[] }
 export interface EvalVersion { agent: string; name: string; version: string; host: string; description: string; ready: boolean }
 export interface FixChatMessage {

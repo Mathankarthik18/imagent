@@ -6,6 +6,8 @@ import { currentProject, pp } from "../lib/project";
 import { parseTime, timeAgo } from "../lib/format";
 import { isTyping } from "../lib/keys";
 import { useAppState, useLatest } from "../lib/state";
+import { useOutdated } from "../lib/version";
+import { Activity } from "./Activity";
 import { Logo } from "./Brand";
 import { CommandPalette } from "./CommandPalette";
 import { Icon } from "./icons";
@@ -27,6 +29,7 @@ export function Layout() {
   const { refresh, autoRefresh, setAutoRefresh, theme, toggleTheme, range } = useAppState();
   const inProject = !!currentProject(useLocation().pathname);
   const [keyOpen, setKeyOpen] = useState(false);
+  const outdated = useOutdated();
   const navigate = useNavigate();
   const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem("imagent.sidebar") === "collapsed"; } catch { return false; } });
   const toggleSidebar = () => setCollapsed((c) => {
@@ -119,26 +122,34 @@ export function Layout() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-4 md:px-6">
-          <nav className="flex gap-1 md:hidden">
+          <nav className="flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:hidden">
             {inProject && NAV.map((n) => (
               <NavLink key={n.to} to={pp(n.to)} end={n.to === "/"}
                 className={({ isActive }) => `rounded px-2 py-1 ${isActive ? "font-medium text-ink" : "text-ink-3"}`}>{n.label}</NavLink>
             ))}
           </nav>
-          <div className={`ml-auto flex items-center gap-2 ${inProject ? "" : "hidden"}`}>
+          {inProject && <Activity />}
+          <div className={`ml-auto flex shrink-0 items-center gap-2 ${inProject ? "" : "hidden"}`}>
             <LastData />
             <RangePicker />
-            <button onClick={refresh} title="Refresh" className="inline-flex size-7 items-center justify-center rounded-md border border-line text-ink-2 hover:border-line-strong hover:text-ink">
+            <button onClick={refresh} title="Refresh" className="inline-flex max-sm:hidden size-7 items-center justify-center rounded-md border border-line text-ink-2 hover:border-line-strong hover:text-ink">
               <Icon.refresh size={14} />
             </button>
             <button role="switch" aria-checked={autoRefresh} disabled={range.kind === "custom"} onClick={() => setAutoRefresh(!autoRefresh)}
               title={range.kind === "custom" ? "Live updates need a relative range" : "Refresh every 15 s"}
-              className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[12.5px] disabled:opacity-40 ${autoRefresh ? "border-accent/40 text-accent" : "border-line text-ink-2 hover:border-line-strong"}`}>
+              className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[12.5px] disabled:opacity-40 max-sm:hidden ${autoRefresh ? "border-accent/40 text-accent" : "border-line text-ink-2 hover:border-line-strong"}`}>
               <span className={`size-1.5 rounded-full ${autoRefresh ? "animate-pulse bg-accent" : "bg-ink-3/60"}`} />
               Live
             </button>
           </div>
         </header>
+        {inProject && <Activity row />}
+        {outdated && (
+          <div role="status" className="flex shrink-0 items-center gap-3 border-b border-line bg-accent-soft px-4 py-2 text-[12.5px] text-ink md:px-6">
+            imagent was updated. This tab still shows the old version.
+            <button onClick={() => window.location.reload()} className="h-7 rounded-md bg-ink px-3 font-medium text-bg">Reload</button>
+          </div>
+        )}
         <main className="min-h-0 flex-1 overflow-auto px-4 py-5 md:px-6">
           <Outlet />
         </main>
@@ -160,7 +171,7 @@ function LastData() {
   if (!last) return null;
   const fresh = Date.now() - parseTime(last).getTime() < 5 * 60_000;
   return (
-    <span className="hidden items-center gap-1.5 text-[12px] text-ink-3 sm:inline-flex" title={parseTime(last).toLocaleString()}>
+    <span className="hidden items-center gap-1.5 text-[12px] text-ink-3 xl:inline-flex" title={parseTime(last).toLocaleString()}>
       <span className={`size-1.5 rounded-full ${fresh ? "bg-good" : "bg-ink-3/60"}`} />
       last trace {timeAgo(last)}
     </span>

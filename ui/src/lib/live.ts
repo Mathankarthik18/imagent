@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { api, type RunningRun } from "./api";
+import { api, type RunningRun, type Work } from "./api";
 import { parseTime } from "./format";
 import { useAppState } from "./state";
 
@@ -20,6 +20,16 @@ export function useRunning() {
     byTrace: new Map(runs.map((r) => [r.trace_id, r])),
     byThread: new Map(runs.filter((r) => r.thread_id).map((r) => [r.thread_id, r])),
   };
+}
+
+/** Live runs of the app plus imagent's own work, for the top bar. */
+export function useActivity() {
+  const { project } = useAppState();
+  return useQuery({
+    queryKey: ["activity", project], enabled: !!project,
+    queryFn: () => api<{ runs: RunningRun[]; work: Work[] }>("/api/activity", { project }),
+    refetchInterval: (q) => (q.state.data && (q.state.data.runs.length || q.state.data.work.length) ? 3_000 : 6_000),
+  });
 }
 
 /** Re-render every `ms` while enabled — drives ticking elapsed timers. */

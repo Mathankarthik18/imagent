@@ -18,7 +18,9 @@ and the fix are the Diagnose step (run on the worst new issues automatically).
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
+import re
 import uuid
 from typing import Any
 
@@ -99,6 +101,34 @@ def _clip(text: str, n: int) -> str:
 
 
 HISTORY_CHARS = 10_000
+KNOWN_CHARS = 6_000
+# A heading such as "What you know about this user:" followed by a list, in the system prompt.
+_KNOWN = re.compile(r"^[#* ]*(?:what (?:you|we) (?:already )?know|(?:known|saved|remembered) facts)\b[^\n]*:[* ]*\n((?:- [^\n]*(?:\n|$))+)",
+                    re.I | re.M)
+
+
+def known_facts(spans: list[dict[str, Any]], root: dict[str, Any]) -> str:
+    """What the app had saved about the person from earlier chats and gave the agent. An answer may
+    rightly use it, though no tool returned it. From the root's ``known_facts`` metadata when the app
+    sends it, else read out of the system prompt. '' when there is none, or when the stored prompt
+    was cut short before it."""
+    from . import compare
+    from .screener import system_prompt
+    meta = root.get("metadata") or {}
+    if isinstance(meta, str):
+        try:
+            meta = json.loads(meta)
+        except ValueError:
+            meta = {}
+    sent = meta.get("known_facts") if isinstance(meta, dict) else None
+    if sent:
+        return _clip("\n".join(f"- {f}" for f in sent) if isinstance(sent, list) else str(sent), KNOWN_CHARS)
+    llms = sorted((s for s in spans if s.get("kind") == "llm"), key=lambda s: compare._ts(s["start_time"]))
+    for s in llms:   # the first one that kept that part of its prompt
+        m = _KNOWN.search(system_prompt(s.get("input") or ""))
+        if m:
+            return _clip(m.group(1).strip(), KNOWN_CHARS)
+    return ""
 
 
 def conversation_before(spans: list[dict[str, Any]], root: dict[str, Any]) -> str:
@@ -167,6 +197,9 @@ def evidence_context(spans: list[dict[str, Any]], focus: dict[str, Any] | None, 
     earlier = conversation_before(spans, root) or history
     if earlier:
         parts.append("## Earlier in this conversation (what the agent already knew from previous turns)\n" + earlier)
+    known = known_facts(spans, root)
+    if known:
+        parts.append("## Facts the agent had saved about this person (given to it at the start: a valid source, though no tool returned them)\n" + known)
     parts += [f"## User request\n{_clip(compare.readable(root.get('input', ''), roles=('user', 'human')), 4000) or '(not captured)'}",
              f"## Run steps\n{diagnose.outline(spans, focus, max_lines=120)}"]
     if focus:

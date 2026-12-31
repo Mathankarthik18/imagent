@@ -38,6 +38,9 @@ def client():
         c.portal.call(db.query, f"TRUNCATE TABLE IF EXISTS {_bp.BLUEPRINTS}")
         from imagent_server import projects as _pr
         c.portal.call(db.query, f"TRUNCATE TABLE IF EXISTS {_pr.PROJECTS}")
+        from imagent_server import evals as _ev
+        for table in (_ev.RESULTS, _ev.RUNS, _ev.DATASETS, _ev.ITEMS):
+            c.portal.call(db.query, f"TRUNCATE TABLE IF EXISTS {table}")
         yield c
 
 
@@ -721,3 +724,128 @@ def test_window_condition_plain_wrap_and_whole_day():
     assert window_condition(360, 720, "m") == "(m >= 360 AND m < 720)"
     assert window_condition(1320, 360, "m") == "(m >= 1320 OR m < 360)"  # 22:00–06:00 crosses midnight
     assert window_condition(0, 0, "m") == "1"
+
+
+def test_a_conversation_is_graded_once_as_a_whole_and_again_when_it_goes_on(client, monkeypatch):
+    import datetime as dt
+    import json
+
+    from imagent_server import db, evals, projects
+
+    now = dt.datetime.now(dt.timezone.utc)
+
+    def turn(n, at, question, answer, thread="th/1"):
+        row = {c: "" for c in db.COLUMNS} | {
+            "project": "chatty", "trace_id": f"turn{n}", "span_id": f"s{n}", "is_root": 1, "name": "bot", "kind": "agent", "status": "ok",
+            "start_time": at, "end_time": at + dt.timedelta(seconds=2), "duration_ms": 2000.0, "thread_id": thread, "input": question,
+            "output": answer, "tags": [], "attributes": {}, "events": "[]", "ttft_ms": None, "cost_usd": 0.0,
+            "metadata": json.dumps({"channel": "web", "user_message": question})}
+        for k in ("input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens"):
+            row[k] = 0
+
+        async def insert():
+            await (await db.get_client()).insert(db.SPANS, [[row[c] for c in db.COLUMNS]], column_names=db.COLUMNS)
+        client.portal.call(insert)
+
+    async def get(p): return {"id": p, "judge_key": "k", "judge_model": "haiku"}
+    states = []
+
+    def decide(state, questions, cfg, **kw):
+        states.append(state)
+        return {k: {"choice": "pass", "probabilities": {"pass": 1}} for k in questions}, 0.0
+
+    monkeypatch.setattr(projects, "get", get)
+    monkeypatch.setattr(evals.judge, "_decide", decide)
+    monkeypatch.setattr(evals.judge, "_call", lambda *a, **k: (json.dumps(
+        {"checks": [{"id": "need_met", "result": "fail", "reason": "Turn 2 was never answered."}], "summary": "s"}), 0.0))
+    es = evals.settings(None)
+    waiting = lambda: client.portal.call(evals.pending_chats, "chatty", es, 10, now - dt.timedelta(days=2))  # noqa: E731
+
+    turn(0, now - dt.timedelta(days=3), "an old question", "long ago")
+    turn(1, now - dt.timedelta(hours=2), "where is Aurora?", "At anchor.")
+    assert waiting() == []                                     # one question is not a conversation
+    turn(2, now - dt.timedelta(hours=1), "since when?", "4 days.")
+    turn(9, now - dt.timedelta(minutes=1), "still going", "yes", thread="live")
+    turn(8, now - dt.timedelta(minutes=3), "still going?", "yes", thread="live")
+    assert waiting() == ["th/1"]                               # "live" is not quiet yet
+    r = client.portal.call(evals.evaluate_chat, "chatty", "th/1")
+    assert r["passed"] and [t["question"] for t in r["turns"]] == ["where is Aurora?", "since when?"] and r["answer"] == ""
+    assert "an old question" not in states[0] and "## Turn 2" in states[0]   # the silence began a new conversation
+    assert waiting() == []                                     # whatever the server's timezone
+
+    r = client.post("/api/evals/chatty/results/chat:th%2F1/explain").json()["result"]
+    assert not r["passed"] and r["checks"][0]["quick"] == "pass" and len(r["turns"]) == 2
+    assert len(client.get("/api/evals/chatty/results/chat:th%2F1").json()["turns"]) == 2
+    span = {"start": (now - dt.timedelta(days=1)).isoformat(), "end": (now + dt.timedelta(minutes=1)).isoformat()}
+    assert client.get("/api/evals/chatty/results", params=span | {"chats": True}).json()["failed"] == 1
+    assert client.get("/api/evals/chatty/results", params=span).json()["n"] == 0   # never mixed with single answers
+
+    client.portal.call(evals.evaluate_trace, "chatty", "turn2")   # one answer knows its chat, and how that went
+    row = client.get("/api/evals/chatty/results", params=span).json()["rows"][0]
+    assert row["thread_id"] == "th/1" and row["chat"]["id"] == "chat:th/1" and not row["chat"]["passed"]
+
+    d = client.post("/api/evals/chatty/datasets", json={"name": "Real", "from_chats": 3}).json()   # the latest different questions
+    listed = next(x for x in client.get("/api/evals/chatty/datasets").json() if x["id"] == d["id"])
+    assert d["added"] == 3 == listed["items"] and set(listed["sample"]) == {"still going", "still going?", "since when?"} and not listed["runs"]
+
+    turn(3, now - dt.timedelta(minutes=30), "and the berth?", "2 January.")
+    assert waiting() == ["th/1"]
+    assert len(client.portal.call(evals.evaluate_chat, "chatty", "th/1")["turns"]) == 3
+
+
+def test_activity_tells_live_runs_from_imagents_own_work(client):
+    import datetime as dt
+    import json
+
+    from imagent_server import db, evals, experiments
+
+    now = dt.datetime.now(dt.timezone.utc)
+    assert client.get("/api/activity", params={"project": "act"}).json() | {"server_time": ""} == {"runs": [], "work": [], "server_time": ""}
+
+    def open_run(trace, thread):
+        client.portal.call(db.insert_running, [["act", trace, trace, "", 1, "bot", "agent", now, thread, "u", "bot", "", "", "app"]])
+
+    open_run("live1", "chat-1")
+    open_run("test1", "eval-j2")            # the app answering a test question is not live traffic
+    client.portal.call(evals._insert, evals.DATASETS, {"id": "ds", "project": "act", "name": "Core", "description": "", "identity": "{}", "deleted": 0,
+                                                      "created_at": now, "updated_at": now})
+    client.portal.call(evals._insert, evals.RUNS, {"id": "run", "project": "act", "dataset_id": "ds", "experiment_id": "ex", "agent": "bot@v1", "version": "v1",
+                                                  "note": "", "status": "running", "config": json.dumps({"items": []}), "created_at": now, "updated_at": now})
+    client.portal.call(evals._insert, experiments.EXPERIMENTS, {"id": "ex", "project": "act", "name": "Evals: Core", "agent": "bot@v1", "config": "{}",
+                                                               "status": "running", "created_at": now, "updated_at": now})
+    job = {"experiment_id": "ex", "agent": "bot@v1", "source_trace_id": "item:q", "created_at": now, "repeat": 1, "variant": "answer"}
+    for i, status in enumerate(("done", "running", "queued")):
+        client.portal.call(experiments._write_job, job | {"id": f"j{i}", "status": status})
+    evals._busy.update({"t": "act", "u": "other"})
+    try:
+        d = client.get("/api/activity", params={"project": "act"}).json()
+    finally:
+        evals._busy.clear()
+    assert [r["trace_id"] for r in d["runs"]] == ["live1"]
+    test, scoring = d["work"]                # one entry for the dataset run, not a second for its experiment
+    assert (test["kind"], test["label"], test["done"], test["total"], test["active"]) == ("dataset", "Core", 1, 3, True)
+    assert (scoring["kind"], scoring["count"]) == ("scoring", 1)   # another project's work is not counted
+    client.portal.call(experiments._write_job, job | {"id": "j1", "status": "queued"})
+    assert not client.get("/api/activity", params={"project": "act"}).json()["work"][0]["active"]   # nobody there to answer
+
+
+def test_a_finished_run_can_be_deleted_and_brought_back(client):
+    import datetime as dt
+    import json
+
+    from imagent_server import evals
+
+    now = dt.datetime(2026, 12, 1, 9, tzinfo=dt.timezone.utc)
+    client.portal.call(evals._insert, evals.DATASETS, {"id": "dr", "project": "runs", "name": "Core", "description": "", "identity": "{}", "deleted": 0,
+                                                      "created_at": now, "updated_at": now})
+    row = {"id": "r1", "project": "runs", "dataset_id": "dr", "experiment_id": "none", "agent": "bot@v1", "version": "v1", "note": "", "status": "running",
+           "config": json.dumps({"items": [], "repeats": 1, "hash": "h", "model": "m"}), "created_at": now, "updated_at": now}
+    client.portal.call(evals._insert, evals.RUNS, row)
+    runs = lambda: client.get("/api/evals/runs/datasets/dr").json()["runs"]  # noqa: E731
+    edit = lambda deleted, run="r1": client.patch(f"/api/evals/runs/runs/{run}", json={"deleted": deleted})  # noqa: E731
+    assert "stop the run first" in edit(True).json()["detail"]
+    client.portal.call(evals._insert, evals.RUNS, row | {"status": "done", "updated_at": now + dt.timedelta(seconds=1)})
+    before = runs()
+    assert edit(True).status_code == 200 and runs() == [] and client.get("/api/evals/runs/datasets").json()[0]["runs"] == []
+    assert edit(False).status_code == 200 and runs() == before   # its start time too, whatever the server's timezone
+    assert edit(True, "nope").status_code == 400

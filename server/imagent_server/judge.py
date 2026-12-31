@@ -109,6 +109,26 @@ def _call(messages: list[dict[str, str]], cfg: dict[str, str] | None = None, *, 
     return text, float((data.get("usage") or {}).get("cost") or 0)
 
 
+def is_decider(model: str) -> bool:
+    """A decision model (TypeSafe Jev): picks one of the given options with a probability, writes no text."""
+    return "typesafe/jev" in (model or "").lower()
+
+
+def can_decide(cfg: dict[str, str]) -> bool:
+    return "openrouter.ai" in cfg.get("base_url", "")   # the only place the decisions endpoint is served
+
+
+def _decide(state: str, questions: dict[str, Any], cfg: dict[str, str], *, timeout: float = 60) -> tuple[dict[str, Any], float]:
+    """Ask a decision model. Returns ({question: {"choice", "probabilities"}}, cost)."""
+    url = cfg["base_url"].split("/api/")[0] + "/api/alpha/decisions"
+    body = json.dumps({"model": cfg["model"].removeprefix("openrouter/"), "state": state, "questions": questions}).encode()
+    req = urllib.request.Request(url, data=body, method="POST", headers={
+        "Authorization": f"Bearer {cfg['key']}", "Content-Type": "application/json", "X-Title": "imagent evals"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310 — endpoint from config
+        data = json.loads(r.read())
+    return data.get("answers") or {}, float((data.get("usage") or {}).get("cost") or 0)
+
+
 def _parse(text: str) -> dict[str, Any]:
     """The last JSON object in the reply that has a verdict (reasoning text may contain drafts)."""
     candidates = re.findall(r"\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}", text, re.S)

@@ -15,7 +15,7 @@ import { LegacyRedirect, ProjectScope } from "./lib/project";
 import { Blueprint } from "./pages/Blueprint";
 import { ProjectSettings } from "./pages/ProjectSettings";
 import { Projects } from "./pages/Projects";
-import { EvalDataset, Evals } from "./pages/Evals";
+import { EvalDataset, EvalResultPage, Evals } from "./pages/Evals";
 import { Experiments } from "./pages/Experiments";
 import { NewExperimentPage } from "./pages/NewExperimentPage";
 import { ThreadDetail } from "./pages/ThreadDetail";
@@ -53,6 +53,7 @@ createRoot(document.getElementById("root")!).render(
                 <Route path="issues" element={<Issues />} />
                 <Route path="issues/:issueId" element={<IssueDetail />} />
                 <Route path="evals" element={<Evals />} />
+                <Route path="evals/results/:resultId" element={<EvalResultPage />} />
                 <Route path="evals/datasets/:datasetId" element={<EvalDataset />} />
                 <Route path="experiments" element={<Experiments />} />
                 <Route path="experiments/new" element={<NewExperimentPage />} />

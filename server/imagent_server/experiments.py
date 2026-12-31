@@ -94,6 +94,8 @@ async def ensure_schema() -> None:
 
 
 async def _write_job(job: dict[str, Any]) -> None:
+    # Times read back carry no zone; written as they are, they'd be taken for the server's local time.
+    job = {k: v.replace(tzinfo=dt.timezone.utc) if isinstance(v, dt.datetime) and v.tzinfo is None else v for k, v in job.items()}
     client = await get_client()
     row = [(job.get(c) or "") if c in _TEXT_COLS else job.get(c) for c in _JOB_COLS]
     await client.insert(JOBS, [row + [_version()]], column_names=[*_JOB_COLS, "updated_at"], settings={"async_insert": 0})
