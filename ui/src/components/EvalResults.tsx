@@ -125,30 +125,33 @@ export function EvalResultsView({ st, chats }: { st: EvalStatus; chats: boolean 
   const passed = d.n - d.failed;
   return (
     <div className="space-y-6">
-      <div className="grid overflow-hidden rounded-xl border border-line lg:grid-cols-[minmax(220px,1fr)_minmax(0,2fr)]">
-        <div className="flex flex-col justify-between gap-5 border-line p-5 max-lg:border-b lg:border-r">
+      <div className="grid overflow-hidden rounded-xl border border-line lg:grid-cols-[248px_minmax(0,1fr)]">
+        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-line px-5 py-4 max-lg:border-b lg:flex-col lg:items-stretch lg:justify-center lg:border-r">
           <div>
             <div className="flex items-baseline gap-2">
               <span className={`num text-[34px] font-semibold leading-9 tracking-[-0.02em] ${d.score != null && d.score < st.settings.threshold ? "text-critical" : "text-ink"}`}>{d.score == null ? "–" : Math.round(d.score)}</span>
               <span className="text-[13px] text-ink-3">average · pass mark {st.settings.threshold}</span>
             </div>
-            <p className="mt-2 text-[14px] text-ink-2">{d.n ? <>{passed} of {d.n} {noun}{d.n === 1 ? "" : "s"} passed{d.failed > 0 && <>, <span className="font-medium text-critical">{d.failed} failed</span></>}</> : `No ${noun} could be scored`}</p>
+            <p className="mt-1 text-[14px] text-ink-2">{d.n ? <>{passed} of {d.n} passed{d.failed > 0 && <>, <span className="font-medium text-critical">{d.failed} failed</span></>}</> : `No ${noun} could be scored`}</p>
           </div>
           {d.days.length > 1 && <Days days={d.days} threshold={st.settings.threshold} />}
         </div>
-        <ul className="p-2.5">
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,250px),1fr))] content-center gap-x-3 gap-y-0.5 p-2.5">
           {[...d.checks].sort((a, b) => b.fail * 2 + b.partial - a.fail * 2 - a.partial).map((c) => {
             const n = c.pass + c.partial + c.fail, on = check === c.id;
-            const bad = [c.fail && `${c.fail} failed`, c.partial && `${c.partial} partly`, c.unsure && `${c.unsure} not sure`].filter(Boolean).join(" · ");
+            const bad = [c.fail && `${c.fail} failed`, c.partial && `${c.partial} partly`].filter(Boolean).join(" · ") || (c.unsure ? `${c.unsure} not sure` : "");
+            const all = [`${c.pass} passed`, `${c.partial} partly`, `${c.fail} failed`, `${c.unsure} not sure`, `${c.na} didn't apply`].join(", ");
             return (
-              <li key={c.id}>
-                <button onClick={() => { setCheck(on ? "" : c.id); setShow("all"); }} disabled={!bad} aria-pressed={on} title={bad ? `Show the ${noun}s with this problem` : undefined}
-                  className={`flex w-full items-center gap-4 rounded-md px-2.5 py-2 text-left text-[13.5px] ${on ? "bg-subtle" : bad ? "hover:bg-hover" : ""}`}>
-                  <span className="w-40 shrink-0 truncate text-ink max-sm:w-32">{c.name}</span>
-                  <span className="flex h-1.5 min-w-10 flex-1 gap-px overflow-hidden rounded-full bg-subtle">
+              <li key={c.id} className="min-w-0">
+                <button onClick={() => { setCheck(on ? "" : c.id); setShow("all"); }} disabled={!bad} aria-pressed={on} title={`${c.name}: ${all}`}
+                  className={`block w-full rounded-md px-2.5 py-2 text-left text-[13.5px] ${on ? "bg-subtle" : bad ? "hover:bg-hover" : ""}`}>
+                  <span className="flex items-baseline gap-3">
+                    <span className="min-w-0 flex-1 truncate text-ink">{c.name}</span>
+                    <span className={`num shrink-0 text-[13px] ${c.fail ? "text-critical" : "text-ink-3"}`}>{bad || (n ? "all pass" : "didn't apply")}</span>
+                  </span>
+                  <span className="mt-1.5 flex h-1.5 gap-px overflow-hidden rounded-full bg-subtle">
                     {([["bg-critical", c.fail], ["bg-accent", c.partial], ["bg-line-strong", c.pass]] as const).map(([cls, v]) => v > 0 && <span key={cls} className={cls} style={{ width: `${(v / (n || 1)) * 100}%` }} />)}
                   </span>
-                  <span className={`num w-48 shrink-0 text-right max-sm:w-28 ${c.fail ? "text-critical" : "text-ink-3"}`}>{bad || (n ? "all pass" : "didn't apply")}</span>
                 </button>
               </li>
             );
@@ -272,7 +275,7 @@ function Days({ days, threshold }: { days: EvalResults["days"]; threshold: numbe
   const label = (d: string) => new Date(`${d}T12:00`).toLocaleDateString(undefined, { month: "short", day: "numeric" });
   return (
     <div style={{ maxWidth: days.length * 36 }} className="min-w-28">
-      <div className="relative flex h-16 items-end gap-1" role="img" aria-label={`Average score per day: ${days.map((d) => `${label(d.day)} ${Math.round(d.score)}`).join(", ")}`}>
+      <div className="relative flex h-10 items-end gap-1" role="img" aria-label={`Average score per day: ${days.map((d) => `${label(d.day)} ${Math.round(d.score)}`).join(", ")}`}>
         <span className="absolute inset-x-0 border-t border-dashed border-line-strong" style={{ bottom: `${threshold}%` }} />
         {days.map((d) => (
           <span key={d.day} title={`${label(d.day)}: ${Math.round(d.score)}, ${d.failed} of ${d.n} failed`} className="flex h-full flex-1 items-end">
