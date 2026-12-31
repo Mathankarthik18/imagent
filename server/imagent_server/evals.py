@@ -929,12 +929,7 @@ async def suggest(project: str, did: str, n: int = 8, about: str = "") -> list[d
         raise ValueError("add an AI model key in Settings › AI model first — it writes the questions")
     if await month_spend(project) >= es["monthly_cap_usd"]:
         raise ValueError("this month's evals cap is reached — raise it under Checklist")
-    roots = await query(f"""
-        SELECT input, metadata FROM {SPANS}
-        PREWHERE project = {{p:String}} AND is_root = 1 AND kind = 'agent' AND start_time >= now() - INTERVAL 30 DAY
-        WHERE origin = '' AND JSONExtractBool(metadata, 'automatic') = 0 AND JSONExtractString(metadata, 'trigger') != 'scheduler'
-          AND (JSONExtractString(metadata, 'channel') IN {{ch:Array(String)}} OR JSONExtractString(metadata, 'user_message') != '')
-        ORDER BY start_time DESC LIMIT 80""", {"p": project, "ch": es["channels"]})
+    roots = await _recent_chats(project, es, 80)
     asked = list(dict.fromkeys(q[:300] for r in roots if (q := question_of(r))))[:40]
     failed = [r["question"][:300] for r in await query(
         f"SELECT question FROM {RESULTS} FINAL WHERE project = {{p:String}} AND run_id = '' AND status = 'done' AND passed = 0 "
@@ -992,13 +987,27 @@ async def list_datasets(project: str) -> list[dict[str, Any]]:
     return out
 
 
+async def _recent_chats(project: str, es: dict[str, Any], n: int, extra: str = "") -> list[dict[str, Any]]:
+    """The newest chat runs of the last 30 days with what was asked. Finds them first and reads the inputs of
+    only those: reading a month of inputs at once can take a small server's ClickHouse down."""
+    ids = [r["trace_id"] for r in await query(f"""
+        SELECT trace_id, max(start_time) AS t FROM {SPANS}
+        PREWHERE project = {{p:String}} AND is_root = 1 AND kind = 'agent' AND start_time >= now() - INTERVAL 30 DAY
+        WHERE origin = '' AND {_CHAT} {extra} GROUP BY trace_id ORDER BY t DESC LIMIT {{n:UInt32}}""",
+                                              {"p": project, "ch": es["channels"], "n": n})]
+    if not ids:
+        return []
+    rows = await query(f"""
+        SELECT trace_id, metadata, input FROM {SPANS}
+        PREWHERE project = {{p:String}} AND is_root = 1 AND kind = 'agent' AND trace_id IN {{ids:Array(String)}}""", {"p": project, "ids": ids})
+    by = {r["trace_id"]: r for r in rows}
+    return [by[i] for i in ids if i in by]
+
+
 async def fill_from_chats(project: str, did: str, n: int = 10) -> int:
     """Put the latest different questions people really asked into a dataset. Returns how many."""
     es = settings(await _project(project))
-    rows = await query(f"""
-        SELECT trace_id, max(start_time) AS t, any(input) AS input, any(metadata) AS metadata FROM {SPANS}
-        PREWHERE project = {{p:String}} AND is_root = 1 AND kind = 'agent' AND start_time >= now() - INTERVAL 30 DAY
-        WHERE origin = '' AND status != 'error' AND {_CHAT} GROUP BY trace_id ORDER BY t DESC LIMIT 200""", {"p": project, "ch": es["channels"]})
+    rows = await _recent_chats(project, es, 200, "AND status != 'error'")
     seen: set[str] = set()
     for r in rows:
         question = question_of(r).lower()

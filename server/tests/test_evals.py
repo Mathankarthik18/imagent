@@ -182,7 +182,9 @@ def test_suggestions_are_new_and_carry_points_not_saved(monkeypatch):
     async def query(sql, params=None):
         if "kind = 'tool'" in sql:
             return [{"name": "hire_ledger"}]
-        return [{"input": "", "metadata": json.dumps({"user_message": "who owes hire?"})}] if "metadata FROM" in sql else []
+        if "max(start_time)" in sql:
+            return [{"trace_id": "t1"}]
+        return [{"trace_id": "t1", "input": "", "metadata": json.dumps({"user_message": "who owes hire?"})}] if "metadata, input FROM" in sql else []
     async def bill(p, m, c): seen["bill"] = (m, c)
     monkeypatch.setattr(projects, "get", get)
     for name, fn in (("_dataset", dataset), ("_items", items), ("query", query), ("_bill", bill)):
